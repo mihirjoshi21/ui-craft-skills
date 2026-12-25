@@ -1,0 +1,7 @@
+{
+  "name": "ui-craft",
+  "owner": { "name": "ui-craft-skills" },
+  "plugins": [
+    { "name": "ui-craft-skills", "source": "./", "description": "UI/UX craft, conversion psychology and art direction skills with measurable checks." }
+  ]
+}

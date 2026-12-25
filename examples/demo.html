@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Six motion details</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="../skills/ui-ux-craft/assets/motion.css">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 400 var(--type-body)/1.5 "Avenir Next", "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 32px; }
+  h1 { font-size: var(--type-headline); line-height: var(--leading-headline); letter-spacing: var(--tracking-headline); font-weight: 600; text-wrap: balance; }
+  h2 { font-size: var(--type-subtitle); line-height: 1.3; font-weight: 600; }
+  p { color: var(--text-muted); max-width: 65ch; }
+  header { display: grid; gap: 8px; }
+  section { display: grid; gap: 12px; }
+  button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 24px; border-radius: var(--radius-field); border: 1px solid var(--input-border); background: var(--surface); color: var(--text); justify-self: start; }
+  button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .amount { font-size: var(--type-headline); font-weight: 600; }
+  ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+  li { min-height: 48px; padding: 12px 16px; border-radius: var(--radius-field); background: var(--surface); border: 1px solid var(--border); cursor: grab; }
+  details { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
+  summary { min-height: 48px; padding: 12px 16px; cursor: pointer; font-weight: 600; }
+  details p { padding: 0 16px 16px; }
+  .feed { height: 144px; overflow: hidden; border-radius: var(--radius-card); border: 1px solid var(--border); }
+  .feed div { height: 100%; overflow-y: auto; padding: 16px; background: var(--surface); }
+  .done { display: flex; align-items: center; gap: 12px; min-height: 48px; color: var(--accent); }
+  .done svg { width: 48px; height: 48px; }
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Six motion details worth copying</h1><p>Each one confirms what just happened. Nothing moves for show.</p></header>
+  <section><h2>Button press</h2><p>Sinks to 95% on touch, then returns.</p><button class="press" type="button">Hold this button</button></section>
+  <section><h2>Rolling number</h2><p>Digits arrive 100 ms apart.</p><div class="amount" id="amount">1,204</div><button class="press" type="button" id="add">Add a payment</button></section>
+  <section><h2>Drag to reorder</h2><p>Drag a row, or focus it and press Alt with an arrow key.</p><ul id="list"><li tabindex="0">Send the invoice</li><li tabindex="0">Call the supplier</li><li tabindex="0">Book the van</li></ul></section>
+  <section><h2>Card expand</h2><details class="expand"><summary>Delivery details</summary><p>Arrives Tuesday, 6 October. Leave it at the side door and send a photo.</p></details></section>
+  <section><h2>Pull to refresh</h2><p>On a touch screen, the list follows at 35% of your finger.</p><div class="feed"><div id="feed" tabindex="0" role="region" aria-label="Updates"><p id="stamp">Not refreshed yet</p></div></div></section>
+  <section><h2>Success</h2><p>The circle draws, then the tick.</p><button class="press primary" type="button" id="pay">Pay $84</button><div class="done" id="done" role="status"></div></section>
+</main>
+<script type="module">
+  import { rollNumber, pullToRefresh, reorder } from '../skills/ui-ux-craft/assets/motion.js';
+  const $ = id => document.getElementById(id);
+  let total = 1204;
+  rollNumber($('amount'), total.toLocaleString('en'));
+  $('add').onclick = () => rollNumber($('amount'), (total += 187).toLocaleString('en'));
+  reorder($('list'));
+  pullToRefresh($('feed'), async () => { await new Promise(r => setTimeout(r, 900)); $('stamp').textContent = 'Refreshed just now'; });
+  $('pay').onclick = () => { $('done').innerHTML = '<svg class="tick" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="m15 25 6 6 12-13"/></svg><span>Paid $84. Receipt sent.</span>'; };
+</script>
+</body>
+</html>

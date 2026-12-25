@@ -1,0 +1,28 @@
+/* Six premium motion details. Pair with motion.js for the gesture-driven ones.
+   Needs --ease-out from tokens.py, or uses the fallback here. */
+.press { transition: transform 160ms var(--ease-out, cubic-bezier(.22, 1, .36, 1)); touch-action: manipulation; }
+.press:active { transform: scale(.95); transition-duration: 60ms; }
+
+.roll { display: inline-flex; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.roll > span { display: inline-block; height: 1.2em; overflow: hidden; }
+.roll > span > span { display: block; white-space: pre; text-align: center; transition: transform 420ms var(--ease-out, cubic-bezier(.22, 1, .36, 1)); transition-delay: calc(var(--i) * 100ms); }
+
+.reorder > * { touch-action: none; transition: transform 220ms var(--ease-out, cubic-bezier(.22, 1, .36, 1)); }
+.reorder > .lifted { position: relative; z-index: 1; transition: none; box-shadow: var(--shadow-menu, 0 12px 24px rgb(16 24 40 / .12)); }
+
+/* Expand: the content is clipped open, so nothing around it is re-laid out per frame. */
+.expand[open] > :not(summary) { animation: expand 350ms var(--ease-out, cubic-bezier(.22, 1, .36, 1)); }
+@keyframes expand { from { clip-path: inset(0 0 100% 0); opacity: 0; transform: translateY(-8px); } to { clip-path: inset(0); } }
+
+/* <svg class="tick" viewBox="0 0 48 48"><circle cx="24" cy="24" r="21"/><path d="m15 25 6 6 12-13"/></svg> */
+.tick { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.tick circle { stroke-dasharray: 132; animation: draw 290ms var(--ease-out, ease-out) backwards; }
+.tick path { stroke-dasharray: 28; animation: draw 180ms 290ms var(--ease-out, ease-out) backwards; }
+@keyframes draw { from { stroke-dashoffset: 132; } }
+
+/* Reduced motion keeps the state change and drops the travel. */
+@media (prefers-reduced-motion: reduce) {
+  .press, .roll > span > span, .reorder > * { transition: none; }
+  .press:active { transform: none; opacity: .8; }
+  .expand[open] > :not(summary), .tick circle, .tick path { animation: none; }
+}

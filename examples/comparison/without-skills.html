@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidewater: online booking for boat-hire businesses</title>
+<meta name="description" content="Tidewater takes boat-hire bookings online, blocks boats out when the tide or wind is unsafe, and collects deposits. 14-day free trial.">
+<style>
+/* Palette borrowed from nautical charts: white deep water, blue shallows,
+   buff land, magenta for warnings. Magenta is only used for warnings. */
+:root {
+  --ink: #0f2f40;
+  --ink-soft: #3d5866;
+  --deep: #ffffff;
+  --shallow: #cfe6f2;
+  --water: #7fb9d6;
+  --land: #f5e2a9;
+  --warn: #a3125f;
+  --warn-pale: #f8dfeb;
+  --line: #9dbccb;
+  --display: "Gill Sans", "Gill Sans Nova", "Gill Sans MT", Calibri, "Trebuchet MS", sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 1.0625rem/1.55 var(--body); color: var(--ink); background: var(--deep); }
+h1, h2, h3, p, ol, ul, dl, dd { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.08; text-wrap: balance; }
+h2 { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); }
+h3 { font-size: 1.5rem; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.wrap { width: 100%; max-width: 74rem; margin: 0 auto; padding: 0 clamp(1.25rem, 4vw, 3rem); }
+.section { padding: clamp(3.5rem, 8vw, 6.5rem) 0; }
+.lead { color: var(--ink-soft); max-width: 36rem; margin-top: 1rem; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 3rem; padding: .65rem 1.4rem; border: 2px solid var(--ink); border-radius: 4px;
+  background: var(--ink); color: #fff; font: 600 1.0625rem/1.2 var(--body);
+  text-decoration: none; white-space: nowrap; cursor: pointer; transition: background-color .15s, color .15s;
+}
+.btn:hover { background: #fff; color: var(--ink); }
+
+/* Header and hero */
+.hero { background: var(--shallow); padding-bottom: clamp(2.5rem, 5vw, 4.5rem); }
+header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem 0; }
+.brand { display: inline-flex; align-items: center; gap: .55rem; min-height: 2.75rem; font: 600 1.5rem/1 var(--display); text-decoration: none; }
+.brand svg { width: 1.9rem; height: 1.9rem; }
+nav { display: flex; align-items: center; gap: 1.75rem; }
+nav a { display: inline-flex; align-items: center; min-height: 2.75rem; text-underline-offset: .3em; text-decoration-thickness: 1px; }
+nav a:not(:hover) { text-decoration: none; }
+.intro { display: grid; gap: 1.5rem; padding: clamp(1.75rem, 4vw, 3.5rem) 0 clamp(2rem, 4vw, 3rem); }
+h1 { font-size: clamp(2.6rem, 1.6rem + 4.2vw, 4.75rem); letter-spacing: -.015em; line-height: 1; }
+.intro p { max-width: 32rem; font-size: 1.1875rem; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem; margin-top: 1.5rem; }
+
+/* Day sheet */
+.sheet { background: var(--deep); border: 1px solid var(--ink); border-radius: 4px; padding: clamp(1rem, 2.5vw, 1.75rem); }
+.sheet-top { display: grid; gap: 1rem; }
+.sheet h2 { font-size: 1.5rem; }
+.sheet-top p { color: var(--ink-soft); font-size: 1rem; margin-top: .3rem; }
+.wind label { display: flex; justify-content: space-between; gap: 1rem; font-weight: 600; }
+.wind output { font-variant-numeric: tabular-nums; }
+.wind input { display: block; width: 100%; height: 2.75rem; margin: 0; accent-color: var(--ink); cursor: pointer; }
+.tide { position: relative; height: clamp(6.5rem, 12vw, 9rem); margin-top: .75rem; border-bottom: 1px solid var(--ink); }
+.tide svg { display: block; width: 100%; height: 100%; }
+.tide span { position: absolute; font-size: .875rem; line-height: 1.3; }
+.hours { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); font-size: .8125rem; color: var(--ink-soft); padding: .3rem 0 .5rem; font-variant-numeric: tabular-nums; }
+.hours i { font-style: normal; }
+.boat { margin-top: .7rem; }
+.boat-name { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: .3rem; font-size: .9375rem; }
+.boat-name span { color: var(--ink-soft); }
+.track { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); height: 2.25rem; }
+.run { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; border: 1px solid var(--line); background: var(--shallow); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+.run + .run { border-left: 0; }
+.run.off {
+  color: var(--warn); border-color: var(--warn);
+  background: repeating-linear-gradient(135deg, var(--warn-pale) 0 6px, #fff 6px 9px);
+}
+.run.off span { background: var(--warn-pale); padding: 0 .3em; }
+.run.off.one span { padding: 0; }
+
+/* How it works */
+.steps { display: grid; gap: 2.5rem; margin-top: clamp(2rem, 4vw, 3.25rem); }
+.step { display: flex; flex-direction: column; border-top: 2px solid var(--ink); padding-top: 1.1rem; }
+.step p { color: var(--ink-soft); margin: .6rem 0 1.4rem; }
+.step h3 span { color: var(--ink-soft); margin-right: .35em; }
+.sample { margin-top: auto; background: #eaf4f9; border-radius: 4px; padding: .5rem 1rem; }
+.sample li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.sample li + li { border-top: 1px solid var(--line); }
+.sample .no { color: var(--warn); font-weight: 600; }
+
+/* Pricing */
+.pricing { background: var(--shallow); }
+.plans { display: grid; gap: 1.25rem; margin-top: clamp(2rem, 4vw, 3rem); }
+.plan { display: flex; flex-direction: column; background: var(--deep); border: 1px solid var(--ink); border-radius: 4px; padding: clamp(1.4rem, 3vw, 2.25rem); }
+.plan h3 { font-size: 1.75rem; }
+.price { margin-top: .4rem; }
+.price strong { font: 600 3.75rem/1 var(--display); }
+.fleet { display: grid; grid-template-columns: repeat(auto-fill, 1.9rem); gap: .5rem .55rem; margin: 1.5rem 0 1.75rem; min-height: 3.5rem; align-content: start; }
+.fleet svg { width: 1.9rem; height: 1.5rem; }
+.plan .btn { margin-top: auto; align-self: start; }
+.upto { font-weight: 600; margin-top: .75rem; }
+
+/* Sign-up */
+.signup { background: var(--land); }
+.signup .wrap { display: grid; gap: 2.25rem; }
+.signup .lead { color: var(--ink); }
+form { display: grid; gap: 1.4rem; }
+.field label { display: block; font-weight: 600; margin-bottom: .4rem; }
+.field input { width: 100%; min-height: 3.25rem; padding: .6rem .9rem; border: 1px solid var(--ink); border-radius: 4px; background: #fff; color: var(--ink); font: 1.125rem/1.3 var(--body); }
+.field input[aria-invalid="true"] { border: 2px solid var(--warn); }
+.hint { margin-top: .45rem; font-size: 1rem; }
+.err { margin-top: .4rem; font-size: 1rem; font-weight: 600; color: var(--warn); }
+.err:empty { display: none; }
+form .btn { justify-self: start; }
+form .btn:disabled { opacity: .6; cursor: progress; }
+.status { font-weight: 600; }
+.status:empty { display: none; }
+
+footer { background: var(--ink); color: #fff; padding: 1.5rem 0; }
+footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 2rem; }
+footer :focus-visible { outline-color: #fff; }
+
+@media (max-width: 40rem) {
+  nav a:not(.btn) { display: none; }
+  nav .btn { padding-inline: 1rem; font-size: 1rem; }
+  .plan .btn, form .btn { width: 100%; }
+  .sheet { padding: 1rem .75rem; }
+  .hours i { display: none; }
+  .run { font-size: .75rem; }
+}
+@media (max-width: 23rem) {
+  header { gap: .5rem; }
+  nav .btn { padding-inline: .7rem; font-size: .9rem; }
+  .run.one span { display: none; }
+}
+@media (min-width: 48rem) {
+  .sheet-top { grid-template-columns: minmax(0, 1fr) minmax(0, 22rem); gap: 3rem; }
+  .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .signup .wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5rem; }
+  .boat { display: grid; grid-template-columns: 10.5rem minmax(0, 1fr); align-items: center; }
+  .boat-name { flex-direction: column; gap: 0; margin: 0; line-height: 1.3; }
+  .track { height: 2.5rem; }
+  .tide, .hours { margin-left: 10.5rem; }
+}
+@media (min-width: 60rem) {
+  .intro { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 4rem; align-items: end; }
+  .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .btn { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="boat" viewBox="0 0 38 30">
+    <path d="M18 2v17H5z" fill="#7fb9d6"/><path d="M21 6v13h10z" fill="#0f2f40"/>
+    <path d="M2 22h34l-5 7H8z" fill="#0f2f40"/>
+  </symbol>
+</svg>
+
+<main>
+<div class="hero">
+  <div class="wrap">
+    <header>
+      <a class="brand" href="#top" id="top">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0f2f40"/><path d="M1.5 18c5-5 9.500-5 14.500 0s9.500 5 14.500 0A15 15 0 0 1 1.500 18z" fill="#7fb9d6"/></svg>
+        Tidewater
+      </a>
+      <nav aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#pricing">Pricing</a>
+        <a class="btn" href="#signup">Start free trial</a>
+      </nav>
+    </header>
+  </div>
+
+  <div class="wrap">
+    <div class="intro">
+      <h1>Boat-hire bookings that know when the tide is out</h1>
+      <div>
+        <p>Tidewater takes bookings online for your rowing boats, kayaks and day boats. It blocks them out when the tide or wind is unsafe, and collects the deposit.</p>
+        <div class="cta">
+          <a class="btn" href="#signup">Start free trial</a>
+          <span>14 days free, then from $19 a month</span>
+        </div>
+      </div>
+    </div>
+
+    <section class="sheet" aria-labelledby="sheet-title">
+      <div class="sheet-top">
+        <div>
+          <h2 id="sheet-title">Turn up the wind</h2>
+          <p>Watch which boats can still be booked. This is an example day with example limits.</p>
+        </div>
+        <div class="wind">
+          <label for="wind">Afternoon wind <output id="wind-out" for="wind">14 knots</output></label>
+          <input id="wind" type="range" min="0" max="30" value="14">
+        </div>
+      </div>
+      <div class="tide" id="tide" role="img" aria-label="Tide height through the day: high in the morning, low at about 1pm, rising again by 6pm"></div>
+      <div class="hours" id="hours" aria-hidden="true"></div>
+      <div id="boats"></div>
+    </section>
+  </div>
+</div>
+
+<section class="section" id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li class="step">
+        <h3><span>1.</span>Add your boats</h3>
+        <p>List what you hire out, from a single rowing boat to a fleet of 25.</p>
+        <ul class="sample" aria-label="Example fleet">
+          <li><span>Rowing boats</span><span>4</span></li>
+          <li><span>Kayaks</span><span>6</span></li>
+          <li><span>Day boats</span><span>2</span></li>
+        </ul>
+      </li>
+      <li class="step">
+        <h3><span>2.</span>Unsafe times close</h3>
+        <p>When the tide or wind is unsafe for a boat, Tidewater blocks it out so it can’t be booked.</p>
+        <ul class="sample" aria-label="Example times for a day boat">
+          <li><span>10:00</span><span>Open</span></li>
+          <li><span>12:00</span><span class="no">Blocked: low tide</span></li>
+          <li><span>16:00</span><span>Open</span></li>
+        </ul>
+      </li>
+      <li class="step">
+        <h3><span>3.</span>Customers book and pay</h3>
+        <p>They choose a boat and a time online, and Tidewater collects their deposit.</p>
+        <ul class="sample" aria-label="Example booking">
+          <li><span>Day boat</span><span>Sat 16:00</span></li>
+          <li><span>Hire</span><span>$80</span></li>
+          <li><span>Deposit paid</span><span>$20</span></li>
+        </ul>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section class="section pricing" id="pricing">
+  <div class="wrap">
+    <h2>Pay by the size of your fleet</h2>
+    <p class="lead">Online bookings, tide and wind blocking, and deposits. Both plans start with a 14-day free trial.</p>
+    <div class="plans">
+      <div class="plan">
+        <h3>Harbour</h3>
+        <p class="price"><strong>$19</strong> a month</p>
+        <p class="upto">Up to 5 boats</p>
+        <div class="fleet" data-boats="5" aria-hidden="true"></div>
+        <a class="btn" href="#signup" aria-label="Start free trial of Harbour">Start free trial</a>
+      </div>
+      <div class="plan">
+        <h3>Marina</h3>
+        <p class="price"><strong>$49</strong> a month</p>
+        <p class="upto">Up to 25 boats</p>
+        <div class="fleet" data-boats="25" aria-hidden="true"></div>
+        <a class="btn" href="#signup" aria-label="Start free trial of Marina">Start free trial</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section signup" id="signup">
+  <div class="wrap">
+    <div>
+      <h2>Start your 14-day free trial</h2>
+      <p class="lead">Tell us how many boats you hire out and we’ll match you to the right plan.</p>
+    </div>
+    <form id="form" novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-err">
+        <p class="err" id="email-err"></p>
+      </div>
+      <div class="field">
+        <label for="count">Number of boats</label>
+        <input id="count" name="boats" type="number" inputmode="numeric" min="1" max="25" step="1" required aria-describedby="plan-hint count-err">
+        <p class="hint" id="plan-hint" aria-live="polite">Up to 5 boats is Harbour. 6 to 25 is Marina.</p>
+        <p class="err" id="count-err"></p>
+      </div>
+      <button class="btn" type="submit">Start free trial</button>
+      <p class="status" id="status" role="status"></p>
+    </form>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Tidewater</span>
+    <span>Booking for small boat-hire businesses</span>
+  </div>
+</footer>
+
+<script>
+// Set this to the URL that should receive sign-ups.
+// It gets a JSON POST: { email, boats, plan }. While empty, nothing is sent.
+const SIGNUP_ENDPOINT = "";
+
+const $ = id => document.getElementById(id);
+
+/* ---------- Example day ---------- */
+const START = 8, SLOTS = 10;
+const BOATS = [
+  { name: "Rowing boat", minTide: 0.8, maxWind: 15 },
+  { name: "Kayak",       minTide: 0.3, maxWind: 12 },
+  { name: "Day boat",    minTide: 1.2, maxWind: 20 }
+];
+const tideAt = t => 2.3 + 1.7 * Math.cos(2 * Math.PI * (t - 7) / 12.4);
+const windAt = (t, peak) => peak * (0.55 + 0.45 * Math.exp(-(((t - 15) / 3) ** 2)));
+
+function slotState(boat, hour, peak) {
+  const times = [hour, hour + 0.5, hour + 1];
+  if (times.some(t => tideAt(t) < boat.minTide)) return "tide";
+  if (times.some(t => windAt(t, peak) > boat.maxWind)) return "wind";
+  return "open";
+}
+
+function drawTide() {
+  const W = 1000, H = 100, y = h => H - h / 4.6 * H;
+  let line = "";
+  for (let i = 0; i <= 100; i++) {
+    line += (i ? "L" : "M") + (i * W / 100) + " " + y(tideAt(START + i * SLOTS / 100)).toFixed(2);
+  }
+  const limit = y(1.2);
+  $("tide").innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <path d="${line}L${W} ${H}L0 ${H}Z" fill="#7fb9d6"/>
+      <path d="${line}" fill="none" stroke="#0f2f40" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      <path d="M0 ${limit}H${W}" stroke="#a3125f" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+    </svg>
+    <span style="left:52%;transform:translateX(-50%);bottom:${100 - limit + 18}%;color:var(--warn);white-space:nowrap">Day boat needs 1.2 m</span>`;
+  $("hours").innerHTML = Array.from({ length: SLOTS }, (_, i) => `<span>${START + i}<i>:00</i></span>`).join("");
+}
+
+function drawBoats() {
+  const peak = Number($("wind").value);
+  $("wind-out").textContent = peak + (peak === 1 ? " knot" : " knots");
+  $("wind").setAttribute("aria-valuetext", $("wind-out").textContent);
+  const words = { open: ["Open", "Open"], tide: ["Low tide", "Tide"], wind: ["Too windy", "Wind"] };
+
+  $("boats").innerHTML = BOATS.map(boat => {
+    const runs = [];
+    for (let i = 0; i < SLOTS; i++) {
+      const state = slotState(boat, START + i, peak), last = runs[runs.length - 1];
+      if (last && last.state === state) last.n++;
+      else runs.push({ state, n: 1, from: START + i });
+    }
+    const open = runs.reduce((sum, r) => sum + (r.state === "open" ? r.n : 0), 0);
+    const spoken = runs.map(r => `${r.from}:00 to ${r.from + r.n}:00 ${words[r.state][0].toLowerCase()}`).join(", ");
+    return `<div class="boat">
+      <div class="boat-name"><strong>${boat.name}</strong><span>${open} of ${SLOTS} hours open</span></div>
+      <div class="track" role="img" aria-label="${spoken}">${runs.map(r =>
+        `<div class="run ${r.state === "open" ? "" : "off"} ${r.n === 1 ? "one" : ""}" style="grid-column:span ${r.n}"><span>${words[r.state][r.n > 2 ? 0 : 1]}</span></div>`
+      ).join("")}</div>
+    </div>`;
+  }).join("");
+}
+
+drawTide();
+drawBoats();
+$("wind").addEventListener("input", drawBoats);
+
+/* ---------- Pricing ---------- */
+document.querySelectorAll(".fleet").forEach(el => {
+  el.innerHTML = '<svg><use href="#boat"/></svg>'.repeat(Number(el.dataset.boats));
+});
+
+/* ---------- Sign-up ---------- */
+const form = $("form"), email = $("email"), count = $("count");
+const hintDefault = $("plan-hint").textContent;
+
+function planFor(n) {
+  if (!Number.isInteger(n) || n < 1 || n > 25) return null;
+  return n <= 5 ? { name: "Harbour", price: 19 } : { name: "Marina", price: 49 };
+}
+function emailError() {
+  if (!email.value.trim()) return "Enter your email address.";
+  return email.validity.valid ? "" : "Enter a full email address, like name@example.com.";
+}
+function countError() {
+  const n = count.valueAsNumber;
+  if (Number.isNaN(n)) return "Enter how many boats you hire out.";
+  if (n > 25) return "Our plans cover up to 25 boats. Enter 25 or fewer.";
+  return planFor(n) ? "" : "Enter a whole number, 1 or more.";
+}
+function show(input, message) {
+  $(input.id + "-err").textContent = message;
+  if (message) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+  return !message;
+}
+
+count.addEventListener("input", () => {
+  const plan = planFor(count.valueAsNumber);
+  $("plan-hint").textContent = plan
+    ? `${plan.name} fits: $${plan.price} a month after your free trial.`
+    : hintDefault;
+  if (count.hasAttribute("aria-invalid")) show(count, countError());
+});
+email.addEventListener("input", () => {
+  if (email.hasAttribute("aria-invalid")) show(email, emailError());
+});
+
+form.addEventListener("submit", async event => {
+  event.preventDefault();
+  const status = $("status"), button = form.querySelector("button");
+  status.textContent = "";
+  const emailOk = show(email, emailError()), countOk = show(count, countError());
+  if (!emailOk) return email.focus();
+  if (!countOk) return count.focus();
+
+  const plan = planFor(count.valueAsNumber);
+  if (!SIGNUP_ENDPOINT) {
+    status.textContent = "Sign-ups aren’t open yet, so your details were not sent.";
+    return;
+  }
+  button.disabled = true;
+  try {
+    const response = await fetch(SIGNUP_ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email.value.trim(), boats: count.valueAsNumber, plan: plan.name })
+    });
+    if (!response.ok) throw new Error(response.status);
+    status.textContent = `Thanks, we’ve received your sign-up for the ${plan.name} trial.`;
+    form.reset();
+    $("plan-hint").textContent = hintDefault;
+  } catch {
+    status.textContent = "We couldn’t send your sign-up. Check your connection and try again.";
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

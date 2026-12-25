@@ -1,0 +1,7 @@
+{
+  "name": "ui-craft-skills",
+  "version": "0.1.0",
+  "description": "UI/UX craft, conversion psychology and art direction skills, with deterministic checks for web, Flutter, SwiftUI, Compose and React Native.",
+  "license": "MIT",
+  "keywords": ["ui", "ux", "design", "accessibility", "motion", "flutter", "swiftui", "paywall"]
+}
