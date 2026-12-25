@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /* Measure a rendered page in Chrome. No npm packages; needs Node 22+ and Chrome.
 
-   node render_audit.mjs http://localhost:3000 [--out shots] [--json] [--strict] [--wait 800]
+   node render_audit.mjs http://localhost:3000 [--out shots] [--json] [--strict] [--wait 800] [--text page.txt]
    node render_audit.mjs ./page.html
+
+   --text saves the words a visitor sees, buttons marked, for offer_audit.py.
 
    Runs phone (375x812, touch) and desktop (1280x800), light and dark, in a
    throwaway profile. Checks what static lint cannot see. It never clicks or submits.
@@ -17,7 +19,7 @@ import { pathToFileURL } from 'node:url';
 const argv = process.argv.slice(2);
 const flag = n => argv.includes(n);
 const opt = (n, d) => (argv.includes(n) ? argv[argv.indexOf(n) + 1] : d);
-const target = argv.find((a, i) => !a.startsWith('--') && !['--out', '--wait'].includes(argv[i - 1]));
+const target = argv.find((a, i) => !a.startsWith('--') && !['--out', '--wait', '--text'].includes(argv[i - 1]));
 const die = m => { console.error('error: ' + m); process.exit(2); };
 if (!target) die('give a URL or an HTML file');
 if (typeof WebSocket === 'undefined') die('Node 22 or newer is required');
@@ -127,7 +129,9 @@ function audit(phone) {
   return out;
 }
 function focusAudit() {
-  const look = e => { const s = getComputedStyle(e); return [s.outlineStyle === 'none' ? 0 : s.outlineWidth + s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor, s.textDecorationLine].join('|'); };
+  const one = e => { const s = getComputedStyle(e); return [s.outlineStyle === 'none' ? 0 : s.outlineWidth + s.outlineColor, s.boxShadow, s.borderColor, s.backgroundColor, s.textDecorationLine].join('|'); };
+  // The ring may sit on a wrapper (:has, :focus-within) or a sibling (custom radio).
+  const look = e => [e, e.parentElement, e.parentElement?.parentElement, e.nextElementSibling].filter(x => x && x !== document.body).map(one).join('/');
   const bad = [];
   const els = [...document.querySelectorAll('a[href],button:not(:disabled),input:not([type=hidden]):not(:disabled),select,textarea,[tabindex="0"]')].filter(e => e.getClientRects().length).slice(0, 60);
   const st = document.createElement('style'); st.textContent = '*{transition:none!important}'; document.head.append(st);
@@ -162,7 +166,7 @@ try {
   await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__cls=0;new PerformanceObserver(l=>{for(const e of l.getEntries())if(!e.hadRecentInput)window.__cls+=e.value}).observe({type:'layout-shift',buffered:true})` });
   const media = (scheme, motion) => send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: scheme }, { name: 'prefers-reduced-motion', value: motion }] });
   const shots = opt('--out', null); if (shots) mkdirSync(shots, { recursive: true });
-  const found = new Map();
+  const found = new Map(), metrics = {};
   const push = (view, f) => { const k = [f.rule, f.el, f.detail].join('|'); found.has(k) ? found.get(k).views.push(view) : found.set(k, { ...f, views: [view] }); };
   for (const [label, w, h, phone] of [['phone', 375, 812, true], ['desktop', 1280, 800, false]]) for (const scheme of ['light', 'dark']) {
     const view = `${label}-${scheme}`;
@@ -174,6 +178,8 @@ try {
     if (nav.errorText) throw new Error(`${nav.errorText} for ${url}`);
     await Promise.race([loaded, sleep(20000)]); await sleep(+opt('--wait', 800));
     for (const f of await run(audit, phone)) push(view, f);
+    if (scheme === 'light') metrics[label] = await run(() => ({ textSizes: new Set([...document.body.querySelectorAll('*')].filter(e => e.getClientRects().length && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())).map(e => Math.round(parseFloat(getComputedStyle(e).fontSize) * 10) / 10)).size }));
+    if (opt('--text', null) && phone && scheme === 'light') writeFileSync(opt('--text'), await run(() => document.body.innerText + '\n' + [...document.querySelectorAll('button,a[href],[role=button],input[type=submit]')].filter(e => e.getClientRects().length).map(e => 'button: ' + (e.innerText || e.value || e.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ')).join('\n')));
     const cls = await run(() => window.__cls);
     if (cls > .1) push(view, { severity: 'warn', rule: 'layout/shift', el: '', detail: `CLS ${cls.toFixed(2)}, keep under 0.1` });
     if (shots) writeFileSync(join(shots, view + '.png'), Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
@@ -190,7 +196,7 @@ try {
   const rank = { error: 0, warn: 1, info: 2 };
   const list = [...found.values()].sort((a, b) => rank[a.severity] - rank[b.severity] || a.rule.localeCompare(b.rule));
   const n = s => list.filter(f => f.severity === s).length;
-  if (flag('--json')) console.log(JSON.stringify({ url, findings: list }, null, 2));
+  if (flag('--json')) console.log(JSON.stringify({ url, metrics, findings: list }, null, 2));
   else {
     for (const f of list) console.log(`${f.severity.padEnd(5)} ${f.rule}: ${[f.el, f.detail].filter(Boolean).join(' - ')}  [${f.views.length === 4 ? 'all views' : f.views.join(', ')}]`);
     console.log(`\n${n('error')} errors, ${n('warn')} warnings, ${n('info')} info${shots ? `; screenshots in ${shots}` : ''}`);

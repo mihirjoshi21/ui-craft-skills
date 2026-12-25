@@ -8,7 +8,7 @@ Each line is a requirement to check, not a style idea.
 
 **Text field.** Visible label above; placeholder is an example. 44-56 px tall, 16 px text, 2 px focus ring. Correct type, inputmode and autocomplete. Style autofill. Six states: default, focus, error, success, disabled, loading.
 
-**Validation.** On blur first; live once a field has failed, clearing as soon as it is fixed. Message under the field with an icon; reserve the space. On submit, summary at the top linking to each field.
+**Validation.** On blur first; live once a field has failed, clearing as soon as it is fixed. Message under the field with an icon. Hint and error share one line, and every field keeps the same gap below it whether or not it has one: if only some fields reserve a line, the labels drift toward the wrong field. On submit, summary at the top linking to each field.
 
 **Password.** Rules visible while typing, strength from length, show toggle, paste allowed, offer a generated one.
 
@@ -73,3 +73,15 @@ Each line is a requirement to check, not a style idea.
 **Filters.** Chips change count at once, clear all, active ones stay visible.
 
 **Long content.** `min-width: 0` on the shrinking flex child, `overflow-wrap: anywhere` for URLs, truncate file names in the middle, clamp card titles to two lines.
+
+**Multi-step form.** Past about eight fields, split by topic (contact, delivery, payment, review), not by count. Name the steps and show position. Validate each step before the next. Back, refresh and return keep every answer. End with an editable review.
+
+**Copy to clipboard.** Show the tick only after the write succeeds. Copy the raw value, not styled text. Announce "Copied". On an insecure origin or a refused permission, select the text and say how to copy it.
+
+**AI prompt box.** Quiet when idle; send wakes with the first character; grows upward while the toolbar stays still; files attach inline with progress; send becomes stop during the answer; the draft survives a failure.
+
+**Numbers.** Tabular figures, aligned on the decimal, currency in the header or lighter than the amount. Abbreviate (1.2K) only where the exact value is one step away. Format with `Intl.NumberFormat` or the platform equivalent. Recent times relative, older ones as dates, exact time on focus or tap.
+
+**Notification surface.** Toast: passing news. Banner: an ongoing condition, stays until resolved or dismissed. Modal: nothing can continue without a decision. Badge: waiting, not urgent. Choose by severity, not habit; the same event never uses two.
+
+**New document.** Put the cursor in the title, one pale hint for the main shortcut, a few templates that vanish once typing starts. No empty toolbar to study.

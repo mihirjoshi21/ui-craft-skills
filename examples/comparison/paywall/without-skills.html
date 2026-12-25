@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12282a">
+<title>Driftwell Plus</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --night: #12282a;
+    --raised: #1a3537;
+    --line: #35575a;
+    --control: #7d9d9b;
+    --text: #ece6da;
+    --muted: #abc0bc;
+    --dawn: #f4ab93;
+    --dawn-ink: #2b1510;
+    --alert: #ffd0a6;
+    --r: 14px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    background: var(--night);
+    color: var(--text);
+    font: 1rem/1.45 ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN", Nunito, "Segoe UI", system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  h1, h2, p, ol, fieldset { margin: 0; padding: 0; }
+  h1 {
+    font-size: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+    line-height: 1.08;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    text-wrap: balance;
+  }
+  h1:focus { outline: none; }
+  h2, legend { font-size: 1.125rem; font-weight: 600; }
+  button, select { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+  .muted { color: var(--muted); }
+
+  .wrap {
+    width: 100%;
+    max-width: 1080px;
+    margin-inline: auto;
+    padding-left: max(20px, env(safe-area-inset-left));
+    padding-right: max(20px, env(safe-area-inset-right));
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: max(10px, env(safe-area-inset-top));
+    min-height: 64px;
+  }
+  .brand { font-weight: 600; font-size: 1.125rem; }
+  .close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+  }
+  .close svg { width: 22px; height: 22px; }
+
+  main { flex: 1; }
+  .offer { display: grid; gap: 28px; padding-top: 8px; padding-bottom: 40px; }
+  .offer > * { min-width: 0; }
+
+  /* The night, drawn to scale: 64 bars, 7.5 minutes each. The first four are the free timer. */
+  .lede { margin-top: 12px; max-width: 34em; color: var(--muted); }
+  .night { margin: 22px 0 0; }
+  .bars { display: flex; align-items: center; gap: 2px; height: 76px; }
+  .bars i {
+    flex: 1;
+    height: calc(var(--h) * 1%);
+    border-radius: 3px;
+    background: var(--c);
+    animation: rise .7s cubic-bezier(.2, .7, .2, 1) backwards;
+    animation-delay: calc(var(--n) * 14ms);
+  }
+  @keyframes rise { from { transform: scaleY(.12); opacity: .35; } }
+  .spans { display: grid; grid-template-columns: 6.25% 1fr; margin-top: 8px; font-size: .875rem; }
+  .spans span { border-top: 2px solid var(--dawn); }
+  .spans span:first-child { border-color: var(--text); margin-right: 2px; }
+  .keys { display: flex; justify-content: space-between; gap: 16px; margin-top: 6px; font-size: .9375rem; }
+  .keys span:last-child { color: var(--dawn); text-align: right; }
+
+  fieldset { border: 0; min-width: 0; display: grid; gap: 10px; }
+  legend { padding: 0; margin-bottom: 12px; }
+  .plan {
+    display: grid;
+    grid-template-columns: 22px 1fr auto;
+    column-gap: 12px;
+    align-items: start;
+    padding: 14px 16px;
+    border: 2px solid var(--line);
+    border-radius: var(--r);
+    cursor: pointer;
+  }
+  .plan:hover { border-color: var(--control); }
+  .plan:has(input:checked) { border-color: var(--dawn); background: var(--raised); }
+  .plan:has(input:focus-visible) { outline: 3px solid var(--text); outline-offset: 3px; }
+  .plan input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--dawn); outline: none; }
+  .plan b { font-weight: 600; }
+  .plan small { display: block; margin-top: 2px; font-size: .9375rem; color: var(--muted); }
+  .price { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .price small { font-weight: 400; }
+  fieldset:disabled .plan { cursor: default; opacity: .65; }
+
+  .steps { list-style: none; margin: 22px 0 18px; }
+  .steps li { position: relative; padding: 0 0 14px 34px; }
+  .steps li:last-child { padding-bottom: 0; }
+  .steps li::before {
+    content: "";
+    position: absolute;
+    left: 5px; top: 5px;
+    width: 12px; height: 12px;
+    border: 2px solid var(--dawn);
+    border-radius: 50%;
+    background: var(--night);
+    z-index: 1;
+  }
+  .steps li:first-child::before { background: var(--dawn); }
+  .steps li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    left: 10px; top: 14px; bottom: -8px;
+    width: 2px;
+    background: var(--line);
+  }
+  .steps b { font-weight: 600; }
+  .steps span { display: block; color: var(--muted); font-size: .9375rem; }
+
+  .checkout {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin-inline: -20px;
+    padding: 12px 20px max(12px, env(safe-area-inset-bottom));
+    background: var(--night);
+    border-top: 1px solid var(--line);
+  }
+  .primary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 54px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 27px;
+    background: var(--dawn);
+    color: var(--dawn-ink);
+    font-size: 1.0625rem;
+    font-weight: 600;
+  }
+  .primary:hover { background: #f9bda9; }
+  .primary:active { background: #e6987f; }
+  [aria-disabled="true"] { cursor: default; opacity: .75; }
+  .spin {
+    width: 18px; height: 18px;
+    border: 2.5px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: turn .9s linear infinite;
+  }
+  @keyframes turn { to { transform: rotate(1turn); } }
+  .terms { margin-top: 8px; font-size: .875rem; text-align: center; text-wrap: balance; color: var(--muted); }
+  .notice { font-size: .9375rem; }
+  .notice:not(:empty) { margin-bottom: 12px; padding: 10px 14px; border-radius: 10px; background: var(--raised); }
+  .notice.error { color: var(--alert); }
+  .notice b { display: block; font-weight: 600; }
+  .restore { text-align: center; }
+  .link {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 1rem; }
+  caption { text-align: left; font-size: 1.125rem; font-weight: 600; padding-bottom: 6px; }
+  th, td { padding: 11px 0; text-align: left; font-weight: 400; border-bottom: 1px solid var(--line); }
+  tbody tr:last-child > * { border-bottom: 0; }
+  thead th { font-size: .9375rem; color: var(--muted); }
+  th:nth-child(2), td:nth-child(2) { width: 27%; color: var(--muted); }
+  th:nth-child(3), td:nth-child(3) { width: 27%; }
+  td:nth-child(3) { font-weight: 600; }
+
+  .result { max-width: 560px; padding-top: 7vh; padding-bottom: 48px; }
+  .result .lede { font-size: 1.0625rem; }
+  .result .primary { margin-top: 28px; }
+
+  .demo { border-top: 1px dashed var(--line); margin-top: auto; font-size: .9375rem; color: var(--muted); }
+  .demo .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; padding-top: 14px; padding-bottom: max(18px, env(safe-area-inset-bottom)); }
+  .demo label { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+  .demo select { min-height: 44px; padding: 6px 10px; border: 1px solid var(--control); border-radius: 8px; background: var(--raised); color: var(--text); font-size: 1rem; }
+
+  @media (max-height: 560px) { .checkout { position: static; } }
+  @media (min-width: 860px) {
+    .offer {
+      grid-template-columns: minmax(0, 1fr) 420px;
+      grid-template-rows: auto 1fr;
+      column-gap: 72px;
+      row-gap: 36px;
+      padding-top: 24px;
+    }
+    .buy { grid-column: 2; grid-row: 1 / 3; }
+    .compare { grid-column: 1; grid-row: 2; }
+    .bars { height: 116px; }
+    .checkout { position: static; margin: 0; padding: 18px 0 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bars i { animation: none; }
+    .spin { animation-duration: 3s; }
+  }
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <span class="brand">Driftwell</span>
+  <button class="close" id="close" type="button" aria-label="Close and keep the free version">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+  </button>
+</header>
+
+<main>
+  <div class="wrap offer" id="offer">
+    <section>
+      <h1 id="offer-title" tabindex="-1">Keep the sound on until morning</h1>
+      <p class="lede">The free timer stops after 30 minutes. Driftwell Plus plays all night, with 80 sounds you can mix and take offline.</p>
+      <div class="night" role="img" aria-label="An eight-hour night from 11 pm to 7 am. The free timer covers the first 30 minutes. Plus covers the whole night.">
+        <div class="bars" id="bars"></div>
+        <div class="spans"><span></span><span></span></div>
+        <div class="keys"><span>Free stops at 11:30&nbsp;pm</span><span>Plus plays to 7&nbsp;am</span></div>
+      </div>
+    </section>
+
+    <section class="buy" aria-label="Choose and buy a plan">
+      <fieldset id="plans">
+        <legend>Choose your plan</legend>
+        <label class="plan">
+          <input type="radio" name="plan" value="yearly" checked>
+          <span><b>Yearly</b><small>7 days free, then billed yearly. 52% less than paying monthly.</small></span>
+          <span class="price">$39.99<small>a year</small></span>
+        </label>
+        <label class="plan">
+          <input type="radio" name="plan" value="monthly">
+          <span><b>Monthly</b><small>Billed today. No free trial.</small></span>
+          <span class="price">$6.99<small>a month</small></span>
+        </label>
+      </fieldset>
+
+      <ol class="steps" id="steps"></ol>
+
+      <div class="checkout">
+        <div class="notice" id="notice" role="status"></div>
+        <button class="primary" id="buy" type="button"></button>
+        <p class="terms" id="terms"></p>
+      </div>
+      <p class="restore"><button class="link" id="restore" type="button">Restore purchases</button></p>
+    </section>
+
+    <section class="compare">
+      <table>
+        <caption>What you get</caption>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Free</th><th scope="col">Plus</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Sounds</th><td>5</td><td>80</td></tr>
+          <tr><th scope="row">Sleep timer</th><td>30 minutes</td><td>All night</td></tr>
+          <tr><th scope="row">Mix sounds</th><td>No</td><td>Yes</td></tr>
+          <tr><th scope="row">Offline play</th><td>No</td><td>Yes</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <section class="wrap result" id="result" hidden>
+    <h1 id="result-title" tabindex="-1"></h1>
+    <p class="lede" id="result-text"></p>
+    <ol class="steps" id="result-steps"></ol>
+    <button class="primary" id="result-action" type="button"></button>
+  </section>
+</main>
+
+<!-- Prototype only: remove this block and wire purchase()/restore() to the real store. -->
+<aside class="demo" aria-label="Prototype controls">
+  <div class="wrap">
+    <span>Prototype controls. No real payment is taken.</span>
+    <label>Purchase
+      <select id="sim-buy">
+        <option value="ok">succeeds</option>
+        <option value="declined">fails: payment declined</option>
+        <option value="network">fails: connection lost</option>
+        <option value="cancelled">is cancelled by the user</option>
+      </select>
+    </label>
+    <label>Restore
+      <select id="sim-restore">
+        <option value="none">finds nothing</option>
+        <option value="ok">finds Plus</option>
+        <option value="network">fails: connection lost</option>
+      </select>
+    </label>
+  </div>
+</aside>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  let busy = false;
+  let subscribed = false;
+
+  // Night chart
+  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  for (let i = 0; i < 64; i++) {
+    const bar = document.createElement('i');
+    const h = 46 + 24 * Math.sin(i * .42) + 16 * Math.sin(i * 1.31 + 1) + 12 * Math.sin(i * 2.7);
+    const c = i < 4 ? [236, 230, 218] : mix([78, 137, 138], [244, 171, 147], Math.pow((i - 4) / 59, 1.5));
+    bar.style.setProperty('--h', Math.max(12, Math.min(100, h)).toFixed(0));
+    bar.style.setProperty('--c', `rgb(${c})`);
+    bar.style.setProperty('--n', i);
+    $('bars').append(bar);
+  }
+
+  // Dates
+  const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+  const nextMonth = () => {
+    const d = new Date(), day = d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + 1);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    return d;
+  };
+  const fmt = d => d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+
+  const plan = () => document.querySelector('input[name=plan]:checked').value;
+  const details = {
+    yearly: () => ({
+      cta: 'Start 7-day free trial',
+      terms: `$0 today. $39.99 on ${fmt(addDays(7))}, then every year until you cancel in the app settings.`,
+      steps: [
+        ['Today: $0', 'Everything in Plus unlocks.'],
+        [`${fmt(addDays(5))}: reminder`, 'We email you 2 days before the trial ends.'],
+        [`${fmt(addDays(7))}: $39.99`, 'Your year begins. Cancel before this and you pay nothing.']
+      ]
+    }),
+    monthly: () => ({
+      cta: 'Subscribe for $6.99 a month',
+      terms: '$6.99 today, then every month until you cancel in the app settings.',
+      steps: [
+        ['Today: $6.99', 'Everything in Plus unlocks.'],
+        [`${fmt(nextMonth())}: $6.99`, 'Renews each month. Cancel any time.']
+      ]
+    })
+  };
+
+  function fillSteps(list, steps) {
+    list.replaceChildren(...steps.map(([title, text]) => {
+      const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+      b.textContent = title;
+      s.textContent = text;
+      li.append(b, s);
+      return li;
+    }));
+  }
+
+  function notify(title = '', text = '', isError = false) {
+    const n = $('notice');
+    n.className = 'notice' + (isError ? ' error' : '');
+    n.replaceChildren();
+    if (title) {
+      const b = document.createElement('b');
+      b.textContent = title;
+      n.append(b, text);
+    }
+  }
+
+  function renderPlan() {
+    const d = details[plan()]();
+    $('buy').textContent = d.cta;
+    $('terms').textContent = d.terms;
+    fillSteps($('steps'), d.steps);
+  }
+
+  // Buttons use aria-disabled while busy so keyboard focus is not lost.
+  function setBusy(on, button, label) {
+    busy = on;
+    $('plans').disabled = on;
+    for (const id of ['buy', 'restore', 'close']) $(id).setAttribute('aria-disabled', on);
+    if (!on) {
+      $('restore').textContent = 'Restore purchases';
+      renderPlan();
+    } else if (button === 'buy') {
+      const spin = document.createElement('span');
+      spin.className = 'spin';
+      spin.setAttribute('aria-hidden', 'true');
+      $('buy').replaceChildren(spin, label);
+    } else {
+      $(button).textContent = label;
+    }
+  }
+
+  function showResult({ title, text, steps = [], action, onAction, closable = false }) {
+    $('offer').hidden = true;
+    $('result').hidden = false;
+    $('close').hidden = !closable;
+    $('result-title').textContent = title;
+    $('result-text').textContent = text;
+    $('result-steps').hidden = !steps.length;
+    fillSteps($('result-steps'), steps);
+    $('result-action').textContent = action;
+    $('result-action').onclick = onAction;
+    scrollTo(0, 0);
+    $('result-title').focus();
+  }
+
+  function showOffer() {
+    subscribed = false;
+    $('result').hidden = true;
+    $('offer').hidden = false;
+    $('close').hidden = false;
+    notify();
+    renderPlan();
+    scrollTo(0, 0);
+    $('offer-title').focus();
+  }
+
+  // Stands in for the app behind this screen.
+  function leave() {
+    if (subscribed) {
+      showResult({
+        title: 'You have Driftwell Plus',
+        text: 'In the real app, this screen has closed and your 80 sounds are here.',
+        action: 'Restart the prototype', onAction: showOffer
+      });
+    } else {
+      showResult({
+        title: 'You’re on the free version',
+        text: 'Your 5 sounds and the 30-minute timer are still yours to use. Plus is here if you want it later.',
+        action: 'See Driftwell Plus', onAction: showOffer
+      });
+    }
+  }
+
+  // Simulated store calls
+  async function purchase() { await wait(1600); return $('sim-buy').value; }
+  async function restore() { await wait(1200); return $('sim-restore').value; }
+
+  $('buy').addEventListener('click', async () => {
+    if (busy) return;
+    const chosen = plan();
+    notify();
+    setBusy(true, 'buy', chosen === 'yearly' ? 'Starting your trial…' : 'Processing payment…');
+    const outcome = await purchase();
+    setBusy(false);
+
+    if (outcome === 'ok') {
+      subscribed = true;
+      const yearly = chosen === 'yearly';
+      showResult({
+        title: yearly ? 'Your free trial has started' : 'You’re subscribed to Plus',
+        text: 'All 80 sounds, mixing, offline play and the all-night timer are unlocked. You can cancel any time in the app settings.',
+        steps: details[chosen]().steps.slice(1),
+        action: 'Start listening', onAction: leave
+      });
+    } else if (outcome === 'declined') {
+      notify('Your payment method was declined', 'You haven’t been charged. Check your payment details or use another method, then try again.', true);
+    } else if (outcome === 'network') {
+      notify('The connection dropped', 'The purchase didn’t go through and you haven’t been charged. Check your internet and try again.', true);
+    } else {
+      notify('Purchase cancelled', 'You haven’t been charged.');
+    }
+  });
+
+  $('restore').addEventListener('click', async () => {
+    if (busy) return;
+    notify();
+    setBusy(true, 'restore', 'Checking for purchases…');
+    const outcome = await restore();
+    setBusy(false);
+
+    if (outcome === 'ok') {
+      subscribed = true;
+      showResult({
+        title: 'Plus is restored',
+        text: 'We found your subscription. All 80 sounds, mixing, offline play and the all-night timer are unlocked on this device.',
+        action: 'Start listening', onAction: leave
+      });
+    } else if (outcome === 'none') {
+      notify('No subscription found', 'If you bought Plus before, sign in with the store account you used then and try again.');
+    } else {
+      notify('We couldn’t check your purchases', 'Check your internet and try again.', true);
+    }
+  });
+
+  $('close').addEventListener('click', () => { if (!busy) leave(); });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !busy && !$('offer').hidden && e.target.tagName !== 'SELECT') leave();
+  });
+  $('plans').addEventListener('change', () => { notify(); renderPlan(); });
+
+  renderPlan();
+})();
+</script>
+</body>
+</html>

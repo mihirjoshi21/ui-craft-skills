@@ -67,3 +67,10 @@ Guard the handler, not just the button: one intent, one request, with an idempot
 ## Autosave and position
 
 Show saving, saved and failed. On a conflict, compare; never overwrite silently. Restore scroll position on back, offset by sticky headers. Put page, filters and tab in the URL.
+
+## Layers and CSS state
+
+- `z-index` compares only inside one stacking context. If something hides behind another, find the parent that made the context before raising numbers. `isolation: isolate` keeps a component's layers to itself; `<dialog>` and the popover API use the top layer and avoid the problem.
+- `:has()` can style a parent from its child without script: a plan card from its checked radio, a field from `:user-invalid`, the page from an open dialog. It changes looks only. Keep `aria-invalid`, focus and submit logic in code.
+- A purchase is confirmed by the server, never by the interface. Validate in the browser for speed and again on the server for safety.
+- To feel instant on repeat visits, show the last results at once, mark them as refreshing, and replace in place.

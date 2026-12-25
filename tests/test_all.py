@@ -152,6 +152,14 @@ class Offer(unittest.TestCase):
         self.assertEqual((code, bad["score"]), (1, 0))
         self.assertLessEqual({"confirm-shaming", "invented live numbers", "countdown that restarts", "extra already ticked", "trial with no reminder", "subscription without a way out"}, {t["pattern"] for t in bad["trust"]})
 
+    def test_copy_in_scripts_is_read_but_code_is_not(self):
+        with tempfile.TemporaryDirectory() as d:
+            with open(d + "/a.html", "w") as h:
+                h.write("<button id=b></button><p>7-day free trial. Cancel any time.</p><script>// start free now\nconst t=`$0 today. $39.99 on ${date}, then every year`; const r='We remind you before the trial ends'; const s='52% less than monthly'</script>")
+            j = json.loads(run(sys.executable, OFFER, d + "/a.html", "--json")[1])
+        self.assertEqual(j["trust"], [])
+        self.assertEqual({r["name"] for r in j["rungs"] if r["met"]}, {"price anchor", "objections"})
+
     def test_accent(self):
         out = run(sys.executable, ACCENT, "pair", "#0b1f4d", "#dff1f5")[1]
         for h in re.findall(r"^  \S.*?(#\w{6})", out, re.M):
@@ -216,6 +224,14 @@ class Browser(unittest.TestCase):
         self.assertEqual(code, 1, err)
         got = {f["rule"] for f in json.loads(out)["findings"]}
         self.assertLessEqual({"layout/overflow-x", "a11y/contrast", "a11y/tap-target", "a11y/focus-invisible", "form/input-zoom", "form/no-label", "shape/concentric", "state/broken-image"}, got)
+
+    def test_focus_ring_on_wrapper_counts(self):
+        with tempfile.TemporaryDirectory() as d:
+            for ring, want in (("label:has(input:focus-visible){outline:3px solid #000}", False), ("", True)):
+                with open(d + "/a.html", "w") as h:
+                    h.write("<html lang=en><style>input{appearance:none;outline:none;width:44px;height:44px}%s</style><label><input type=radio name=p>Yearly</label></html>" % ring)
+                out = run("node", UI + "/render_audit.mjs", d + "/a.html", "--json")[1]
+                self.assertEqual("a11y/focus-invisible" in out, want)
 
     def test_demo_is_clean(self):
         code, out, err = run("node", UI + "/render_audit.mjs", self.url + "examples/demo.html", "--strict")

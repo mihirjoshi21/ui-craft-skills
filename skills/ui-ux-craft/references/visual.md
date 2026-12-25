@@ -62,3 +62,9 @@ Start with `scripts/tokens.py '#brand'`. Values below are what it emits or what 
 - Rows of logos match by area, not height.
 - Text on a photo needs an eased scrim; check the brightest spot.
 - Reserve every image's space with an aspect ratio.
+
+## Composition
+
+- Place the subject, horizon or dividing line on a third rather than the middle. A face or product looks into the open two thirds. One symmetrical object can sit in the centre. A convention, not a law.
+- Over busy content, a blurred translucent bar keeps context; add a tint so labels hold 4.5:1, and a solid fallback for reduced transparency.
+- A physical-looking card: base gradient in one hue, a pattern near 8%, few aligned items, a 1 px light edge, two shadows. A moving glare only if it follows tilt or pointer.

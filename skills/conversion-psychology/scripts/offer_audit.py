@@ -4,6 +4,8 @@
   offer_audit.py paywall_screen.dart
   offer_audit.py pricing.html Plans.tsx strings.json    # files are read as one screen
   offer_audit.py paywall.txt --json
+  # Text written by JavaScript? Score the rendered page instead:
+  # node ../../ui-ux-craft/scripts/render_audit.mjs <url> --text page.txt && offer_audit.py page.txt
 Five rungs, 2 points each: outcome copy, price anchor, social proof, objections, CTA.
 The score is evidence found in the source, not a conversion forecast.
 Include the strings file if copy is localised. Exit 1 if a trust problem is found.
@@ -17,8 +19,8 @@ import sys
 
 MONEY = r"(?:US|CA|A)?[$€£₹]\s?\d[\d,]*(?:\.\d\d)?"
 OUTCOME = r"\b(so you|you(?:'ll| will| can)|your (?:first|next|best)|in (?:just )?\d+ (?:minutes|days|weeks)|get (?:back|your|more)|finally|without (?:the|having|losing))\b"
-ANCHOR = [("per-day or per-week framing", r"(?:per|a|/)\s?(?:day|week)\b[^.\n]{0,40}|less than (?:a|one|your) \w+"),
-          ("yearly saving shown", r"save\s+(?:\d+\s?%%|%s)|%s\s+off\b|\d+\s?%% off" % (MONEY, MONEY)),
+ANCHOR = [("per-day or per-week framing", r"(?:%s|\d+ cents)\s?(?:per|a|/)\s?(?:day|week)\b|less than (?:a|one|your) \w+" % MONEY),
+          ("yearly saving shown", r"save\s+(?:\d+\s?%%|%s)|%s\s+off\b|\d+\s?%% (?:off|less)" % (MONEY, MONEY)),
           ("old price next to new", r"line-through|<(?:s|del)>|lineThrough|strikethrough"),
           ("compared with a known cost", r"(?:price|cost) of (?:a|one|two)|vs\.? %s" % MONEY)]
 PROOF = [("rating with a count", r"\d\.\d\s*(?:★|stars?|/\s?5)?[^\n]{0,30}\b(?:ratings|reviews)|[\d,.]+[KkMm]?\+?\s+(?:ratings|reviews)"),
@@ -49,7 +51,7 @@ def visible(text, ext):
 
 def ctas(text):
     out = []
-    for rx in (r"<(?:button|Button|a)\b[^>]*>(.*?)</(?:button|Button|a)>", r"(?:FilledButton|ElevatedButton|TextButton|CupertinoButton\w*|PrimaryButton)[\s\S]{0,400}?Text\(\s*['\"]([^'\"]+)", r"Button\(\s*\"([^\"]+)\"", r"(?im)^\s*(?:cta|button)\s*:\s*(.+)$"):
+    for rx in (r"<(?:button|Button|a)\b[^>]*>(.*?)</(?:button|Button|a)>", r"(?:FilledButton|ElevatedButton|TextButton|CupertinoButton\w*|PrimaryButton)[\s\S]{0,400}?Text\(\s*['\"]([^'\"]+)", r"Button\(\s*\"([^\"]+)\"", r"(?im)^[ \t]*(?:cta|button)[ \t]*:[ \t]*([^\n]+)$"):
         for m in re.finditer(rx, text, re.S):
             s = " ".join(re.sub(r"<[^>]*>|\{[^}]*\}", " ", m.group(1)).split())
             if s:
@@ -61,7 +63,8 @@ def find(rules, text):
     return [name for name, rx in rules if re.search(rx, text, re.I)]
 
 
-def audit(text):
+def audit(text, code=""):
+    """text is what people read; code is script source, searched only for trust patterns."""
     labels = ctas(text)
     good = [l for l in labels if re.search(VERB, l, re.I) and not re.match(VAGUE, l, re.I)]
     outcome = re.findall(OUTCOME, text, re.I)
@@ -74,10 +77,10 @@ def audit(text):
     ]
     trust = []
     for name, rx, fix in TRUST:
-        for m in re.finditer(rx, text, re.I):
+        for m in re.finditer(rx, text + "\n" + code, re.I):
             trust.append(dict(pattern=name, line=text.count("\n", 0, m.start()) + 1, found=" ".join(m.group(0).split())[:90], fix=fix))
     if re.search(r"free trial|trial (?:ends|period)|\btry (?:it )?free|\d+[- ]days? free", text, re.I):
-        if not re.search(r"(?:then|after|renews?|billed)\b[^\n]{0,60}(?:%s|price|\{|\$)" % MONEY, text, re.I):
+        if not re.search(r"(?:then|after|renews?|billed)\b[^\n]{0,60}(?:%s|price|\{|\$)|%s[^\n]{0,40}\b(?:then|charged|renews|after|(?:on|until) (?:…|[A-Z][a-z]{2}))" % (MONEY, MONEY), text, re.I):
             trust.append(dict(pattern="trial without the later price", line=0, found="", fix="Say the price and the date it starts, next to the button"))
         if not re.search(r"remind|before (?:your|the) trial ends|notify", text, re.I):
             trust.append(dict(pattern="trial with no reminder", line=0, found="", fix="Promise a reminder two days before, and send it"))
@@ -92,21 +95,25 @@ def main():
     p.add_argument("--json", action="store_true")
     p.add_argument("--min-score", type=int, default=0)
     a = p.parse_args()
-    parts = []
+    parts, code = [], []
     for f in a.files:
         try:
             with open(f, encoding="utf-8") as h:
                 raw = h.read()
             parts.append(visible(raw, os.path.splitext(f)[1].lower()))
-            # Scripts were stripped from the copy, but timers and random numbers live there.
-            parts += re.findall(r"<script\b[^>]*>(.*?)</script>", raw, re.S | re.I)
+            # Copy inside scripts counts; the code around it is only checked for tricks.
+            for js in re.findall(r"<script\b[^>]*>(.*?)</script>", raw, re.S | re.I):
+                code.append(js)
+                js = re.sub(r"(?m)(?<!:)//[^\n]*|/\*.*?\*/", " ", js)
+                for m in re.finditer(r"`([^`]*)`|\"([^\"\n]*)\"|'([^'\n]*)'", js):
+                    parts.append(re.sub(r"\$\{[^}]*\}", "…", next(g for g in m.groups() if g is not None)))
         except (OSError, UnicodeDecodeError) as e:
             print("error: %s" % e, file=sys.stderr)
             return 2
     whole = "\n".join(parts)
     if re.search(r"l10n\.|AppLocalizations|NSLocalizedString|String\(localized:|stringResource\(|\buseTranslations?\b|\bt\([\"'][\w.-]+[\"']\)", whole) and not any(f.endswith((".json", ".arb", ".strings", ".xcstrings", ".xml")) for f in a.files):
         print("warning: copy is localised, so this score is too low. Add the strings file, e.g. app_en.arb", file=sys.stderr)
-    rungs, trust = audit(whole)
+    rungs, trust = audit(whole, "\n".join(code))
     score = 2 * sum(ok for _, ok, _, _ in rungs)
     if a.json:
         print(json.dumps(dict(score=score, rungs=[dict(name=n, met=ok, evidence=e, fix=None if ok else x) for n, ok, e, x in rungs], trust=trust), indent=2))

@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="See what clients owe you, what is late and what has been paid.">
+<title>Invoices · Ledgerly</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f8faff;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --border: #e1e4eb;
+  --text: #121418;
+  --text-muted: #53555b;
+  --input-border: #8e9197;
+  --accent: #2a438c;
+  --on-accent: #ffffff;
+  --accent-tint: #edf1fc;
+  --danger: #a3241c;
+  --danger-tint: #fbe9e7;
+  --success: #1d6b3f;
+  --mark: #ffe9a3;
+  --skeleton: #e6e9f0;
+  --shadow-menu: 0 1px 2px oklch(.25 .03 267 / .08), 0 12px 24px oklch(.25 .03 267 / .12);
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --gutter: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d0f14;
+    --surface: #17191e;
+    --surface-raised: #222429;
+    --border: #303338;
+    --text: #dee1e8;
+    --text-muted: #a8abb1;
+    --input-border: #72757b;
+    --accent: #809ce1;
+    --on-accent: #121418;
+    --accent-tint: #1f2638;
+    --danger: #ff9d92;
+    --danger-tint: #3a1d1a;
+    --success: #7cc798;
+    --mark: #5c4a12;
+    --skeleton: #282b31;
+    --shadow-menu: none;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-padding: 64px 0 160px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-bottom: calc(48px + env(safe-area-inset-bottom));
+}
+body.dock-open { padding-bottom: calc(176px + env(safe-area-inset-bottom)); }
+h1, h2, p, dl, dd { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+button, select, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.wrap { max-width: 1168px; margin: 0 auto; padding: 0 var(--gutter); }
+.brand { padding-block: 12px; font-weight: 600; color: var(--accent); }
+h1 { margin-bottom: 24px; font-size: 31px; line-height: 1.15; letter-spacing: -.02em; font-weight: 600; }
+
+/* Totals. The double rule is how a ledger marks a final sum. */
+.totals { display: grid; gap: 16px; margin-bottom: 24px; }
+.totals dt { color: var(--text-muted); font-size: 14px; }
+.totals dd { font-variant-numeric: tabular-nums; }
+.owed dd.sum {
+  display: inline-block;
+  min-width: 5em;
+  font-size: 39px; line-height: 1.2; letter-spacing: -.02em; font-weight: 600;
+  padding-bottom: 4px;
+  border-bottom: 4px double var(--text);
+}
+.owed .note { margin-top: 8px; min-height: 4.5em; color: var(--text-muted); font-size: 14px; max-width: 40ch; text-wrap: pretty; }
+.parts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+.parts dd { font-size: 20px; line-height: 1.35; font-weight: 600; }
+.parts .count { display: none; font-size: 14px; font-weight: 400; color: var(--text-muted); }
+.parts .is-overdue { color: var(--danger); }
+
+/* Tools */
+.tools { display: grid; gap: 12px; margin-bottom: 8px; }
+.field > label, .field > .label, .tools legend { display: block; padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.tools fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.tools .quiet { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.sort-field { display: flex; align-items: center; gap: 12px; }
+.sort-field > label { margin: 0; white-space: nowrap; }
+.sort-field .select { flex: 1; min-width: 0; }
+.search { position: relative; }
+.search .icon { position: absolute; left: 12px; top: 14px; color: var(--text-muted); pointer-events: none; }
+.search input {
+  width: 100%; height: 48px; padding: 0 48px 0 44px;
+  background: var(--surface); border: 1px solid var(--input-border); border-radius: 8px;
+  appearance: none;
+}
+.search input::placeholder { color: var(--text-muted); opacity: 1; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { position: absolute; right: 2px; top: 2px; }
+.search button .icon { position: static; }
+.icon-btn {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  background: none; border: 0; border-radius: 8px; color: var(--text-muted); cursor: pointer;
+}
+.segments { display: grid; grid-template-columns: repeat(5, auto); border: 1px solid var(--input-border); border-radius: 8px; background: var(--surface); }
+.segments label {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 46px; padding: 4px; border-radius: 7px; font-size: 14px; line-height: 1.25; cursor: pointer;
+}
+.segments input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.segments .n { min-width: 2ch; text-align: center; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.segments label:has(:checked) { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.segments label:has(:checked) .n { color: inherit; }
+.segments label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; z-index: 1; }
+.select { position: relative; }
+.select select {
+  width: 100%; height: 48px; padding: 0 44px 0 12px; appearance: none;
+  background: var(--surface); border: 1px solid var(--input-border); border-radius: 8px;
+}
+.select .icon { position: absolute; right: 12px; top: 14px; pointer-events: none; color: var(--text-muted); }
+
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; min-height: 44px; }
+.summary p { font-variant-numeric: tabular-nums; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 48px; padding: 0 24px; border-radius: 8px; border: 1px solid var(--input-border);
+  background: var(--surface); font-weight: 600; white-space: nowrap; cursor: pointer;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn.text { min-height: 44px; padding: 0 12px; background: none; border-color: transparent; color: var(--accent); }
+.summary .btn.text { margin-inline: -12px; }
+.btn, .icon-btn { transition: transform 160ms var(--ease-out), background-color 120ms; }
+.btn:active, .icon-btn:active { transform: scale(.96); }
+
+/* List, phone first: each table row becomes a three-line entry */
+.sheet { background: var(--surface); border-block: 1px solid var(--border); margin-inline: calc(var(--gutter) * -1); }
+table, tbody { display: block; width: 100%; }
+th { font-weight: 400; text-align: left; }
+thead { display: block; border-bottom: 1px solid var(--border); }
+thead tr { display: flex; }
+thead th:not(.c-check) { display: none; }
+tbody tr {
+  display: grid;
+  grid-template: "check client client amount del" auto "check num status status del" auto "check dates dates dates del" auto / 48px minmax(0, 1fr) auto auto 48px;
+  column-gap: 8px; row-gap: 4px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--border);
+}
+tbody tr:last-child { border-bottom: 0; }
+tbody tr.selected { background: var(--accent-tint); }
+td, tbody th { padding: 0; }
+.c-check { grid-area: check; }
+.check { display: inline-flex; align-items: center; min-width: 48px; min-height: 44px; padding-left: 16px; gap: 20px; cursor: pointer; }
+tbody .check, tbody .c-del .icon-btn { margin-top: -10px; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; flex: none; }
+.c-client { grid-area: client; font-weight: 600; overflow-wrap: anywhere; }
+.c-amount { grid-area: amount; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c-num { grid-area: num; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.c-status { grid-area: status; text-align: right; }
+.c-issued, .c-due { grid-row: 3; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.c-issued { grid-column: 2 / 5; justify-self: start; }
+.c-due { grid-column: 2 / 5; justify-self: end; }
+.c-del { grid-area: del; }
+.status { display: inline-flex; align-items: center; gap: 4px; min-height: 24px; font-size: 14px; line-height: 1.25; white-space: nowrap; }
+.status .icon { width: 16px; height: 16px; }
+.status.paid { color: var(--success); }
+.status.draft { color: var(--text-muted); }
+.status.due { color: var(--accent); }
+.status.overdue { color: var(--danger); background: var(--danger-tint); padding: 0 8px; border-radius: 6px; font-weight: 600; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; }
+
+.bone { display: inline-block; height: 14px; max-width: 100%; border-radius: 4px; background: var(--skeleton); vertical-align: middle; animation: breathe 1.4s ease-in-out infinite alternate; }
+@keyframes breathe { to { opacity: .5; } }
+
+.message { padding: 48px var(--gutter); max-width: 56ch; }
+.message h2 { font-size: 20px; line-height: 1.35; font-weight: 600; text-wrap: balance; }
+.message p { margin: 8px 0 24px; color: var(--text-muted); overflow-wrap: anywhere; text-wrap: pretty; }
+.slow { padding: 12px var(--gutter); border-bottom: 1px solid var(--border); color: var(--text-muted); }
+
+/* Dock: selection and undo share one place, so they never cover each other */
+.dock {
+  position: fixed; z-index: 5; inset: auto 0 0; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+}
+.dock > div { width: 100%; max-width: 640px; }
+.panel {
+  pointer-events: auto; display: flex; align-items: center; gap: 4px 8px;
+  background: var(--surface-raised); border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: var(--shadow-menu); padding: 8px 8px 8px 16px;
+  animation: rise 240ms var(--ease-out);
+}
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+.panel p { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.35; }
+.panel p span { display: block; font-size: 14px; color: var(--text-muted); }
+.panel .btn { min-height: 44px; padding: 0 16px; }
+.panel .btn.text { padding: 0 12px; }
+
+@media (min-width: 600px) {
+  .parts { grid-template-columns: repeat(4, auto); justify-content: space-between; }
+  .parts .count { display: block; }
+  .segments label { flex-direction: row; gap: 8px; padding: 4px 16px; }
+}
+@media (min-width: 1080px) {
+  :root { --gutter: 32px; }
+  .totals { grid-template-columns: 1fr 2fr; gap: 48px; margin-bottom: 32px; align-items: start; }
+  .tools { grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: end; }
+  .sort-field { display: none; }
+
+  .sheet { margin-inline: 0; border: 1px solid var(--border); border-radius: 12px; }
+  table { display: table; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+  tbody { display: table-row-group; }
+  thead { display: table-header-group; }
+  thead tr, tbody tr { display: table-row; }
+  thead th, thead th:not(.c-check) {
+    display: table-cell; position: sticky; top: 0; z-index: 2; height: 48px; padding: 0 12px;
+    background: var(--surface); border-bottom: 1px solid var(--input-border);
+  }
+  thead th:first-child { border-top-left-radius: 11px; }
+  thead th:last-child { border-top-right-radius: 11px; }
+  td, tbody th { height: 56px; padding: 4px 12px; vertical-align: middle; border-bottom: 1px solid var(--border); }
+  tbody tr:last-child > * { border-bottom: 0; }
+  .c-check, thead th.c-check { width: 56px; padding: 0; }
+  .check .all-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody .check, tbody .c-del .icon-btn { margin-top: 0; }
+  thead .c-num { width: 104px; }
+  thead .c-issued, thead .c-due { width: 126px; }
+  thead .c-status { width: 176px; }
+  thead .c-amount { width: 144px; }
+  .c-num, .c-issued, .c-due { font-size: 16px; color: var(--text); white-space: nowrap; }
+  .c-status { text-align: left; }
+  thead th.c-amount { text-align: right; }
+  .c-amount, thead th.c-amount { padding-right: 24px; }
+  .c-del { width: 64px; text-align: right; }
+  .cell-label { display: none; }
+  .sort {
+    display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin-inline: -8px; padding: 0 8px;
+    background: none; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-muted); white-space: nowrap; cursor: pointer;
+  }
+  .sort .icon { width: 16px; height: 16px; opacity: 0; }
+  th[aria-sort] .sort { color: var(--text); }
+  th[aria-sort] .sort .icon { opacity: 1; }
+  th[aria-sort="descending"] .sort .icon { transform: rotate(180deg); }
+  .c-amount .sort { flex-direction: row-reverse; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover, .btn.text:hover, .sort:hover { background: var(--accent-tint); color: var(--text); }
+  .sort:hover .icon { opacity: .6; }
+  th[aria-sort] .sort:hover .icon { opacity: 1; }
+  .btn:not(.primary):hover { background: var(--accent-tint); }
+  .segments label:not(:has(:checked)):hover { background: var(--accent-tint); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bone, .panel { animation: none; }
+  .btn, .icon-btn { transition: none; }
+  .btn:active, .icon-btn:active { transform: none; opacity: .8; }
+}
+</style>
+</head>
+<body>
+<svg hidden aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-paid" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-due" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-overdue" viewBox="0 0 24 24"><path d="M12 4 2.5 20h19zM12 10v4.5M12 17.2v.1"/></symbol>
+  <symbol id="i-draft" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="brand">Ledgerly</header>
+  <main>
+    <h1>Invoices</h1>
+
+    <section id="totals" class="totals" aria-label="Totals for all invoices"></section>
+
+    <div class="tools" id="tools">
+      <div class="field">
+        <label for="q" class="quiet">Search</label>
+        <div class="search">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input id="q" type="search" placeholder="Client or invoice number" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          <button class="icon-btn" id="q-clear" type="button" aria-label="Clear search" hidden><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+      </div>
+      <fieldset>
+        <legend class="quiet">Status</legend>
+        <div class="segments" id="segments"></div>
+      </fieldset>
+      <div class="field sort-field">
+        <label for="sort">Sort by</label>
+        <div class="select">
+          <select id="sort"></select>
+          <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary" id="summary">
+      <p id="count" role="status"></p>
+      <button class="btn text" id="reset" type="button" hidden>Clear filters</button>
+    </div>
+
+    <section class="sheet" id="sheet" aria-label="Invoice list" tabindex="-1">
+      <p class="slow" id="slow" role="status" hidden></p>
+      <table id="table" role="table" aria-label="Invoices">
+        <thead role="rowgroup"><tr role="row" id="head"></tr></thead>
+        <tbody role="rowgroup" id="rows"></tbody>
+      </table>
+      <div class="message" id="message" hidden></div>
+    </section>
+  </main>
+</div>
+
+<div class="dock">
+  <div id="toast-slot" role="status"></div>
+  <div id="bar-slot" role="region" aria-label="Selected invoices"></div>
+</div>
+
+<script>
+'use strict';
+
+/* ---------- Sample data and simulated request ----------
+   Dates are relative to today, so "overdue" is always really overdue.
+   Try it: ?demo=fail (first load fails, retry works), ?demo=slow, ?demo=empty, ?demo=ok (never fails).
+   Without ?demo, about one load in eight fails. */
+const DAY = 864e5;
+const today = new Date(); today.setHours(12, 0, 0, 0);
+const daysAgo = n => { const d = new Date(today); d.setDate(d.getDate() - n); return d; };
+
+// client, issued days ago, payment terms in days (null = not set), amount in cents, state
+const SAMPLE = [
+  ['Harbour & Pine Studio', 118, 30, 240000, 'paid'],
+  ['Northgate Dental', 111, 14, 86000, 'paid'],
+  ['Oduya Architects', 104, 30, 515000, 'paid'],
+  ['Marisol Vega Ceramics', 97, 14, 42050, 'paid'],
+  ['The Royal Botanical Society of the Western Islands Education Trust', 92, 30, 387500, 'sent'],
+  ['Fenwick Cycles', 88, 30, 129000, 'paid'],
+  ['Harbour & Pine Studio', 80, 30, 240000, 'paid'],
+  ['Kestrel Audio', 74, 30, 168000, 'sent'],
+  ['Blue Door Bakery', 69, 14, 31500, 'paid'],
+  ['Tan & Whitlock LLP', 63, 30, 620000, 'paid'],
+  ['Oduya Architects', 57, 30, 472500, 'sent'],
+  ['Lumen Yoga', 51, 14, 54000, 'paid'],
+  ['Northgate Dental', 46, 30, 86000, 'paid'],
+  ['Juniper Press', 41, 30, 113575, 'sent'],
+  ['Fenwick Cycles', 36, 30, 94000, 'paid'],
+  ['Harbour & Pine Studio', 31, 30, 240000, 'sent'],
+  ['Kestrel Audio', 27, 30, 121000, 'sent'],
+  ['Saltmarsh Films', 22, 30, 1045000, 'sent'],
+  ['Blue Door Bakery', 17, 30, 31500, 'sent'],
+  ['Tan & Whitlock LLP', 14, 14, 298000, 'sent'],
+  ['Oduya Architects', 8, 30, 330000, 'sent'],
+  ['Juniper Press', 3, 30, 78000, 'draft'],
+  ['Lumen Yoga', 1, 14, 54000, 'draft'],
+  ['Marisol Vega Ceramics', 0, null, 0, 'draft'],
+];
+
+const demo = new URLSearchParams(location.search).get('demo');
+let attempts = 0;
+
+function requestInvoices(signal) {
+  attempts++;
+  const fails = demo === 'fail' ? attempts === 1 : demo ? false : Math.random() < 1 / 8;
+  const wait = demo === 'slow' ? 6000 : 900 + Math.random() * 500;
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      if (!navigator.onLine) return reject(new Error('offline'));
+      if (fails) return reject(new Error('server'));
+      resolve(demo === 'empty' ? [] : sampleInvoices());
+    }, wait);
+    signal.addEventListener('abort', () => { clearTimeout(timer); reject(new Error('timeout')); });
+  });
+}
+
+function sampleInvoices() {
+  return SAMPLE.map(([client, ago, terms, cents, state], i) => {
+    const due = terms === null ? null : daysAgo(ago - terms);
+    const daysLeft = due && Math.round((due - today) / DAY);
+    const status = state === 'sent' ? (daysLeft < 0 ? 'overdue' : 'due') : state;
+    return { id: 'INV-' + (1041 + i), client, issued: daysAgo(ago), due, daysLeft, cents, status };
+  });
+}
+
+/* ---------- State ---------- */
+const STATUSES = { all: 'All', overdue: 'Overdue', due: 'Due', paid: 'Paid', draft: 'Draft' };
+const URGENCY = { overdue: 0, due: 1, draft: 2, paid: 3 };
+const COLUMNS = [
+  { key: 'client', label: 'Client', cls: 'c-client', asc: 'Client, A to Z', desc: 'Client, Z to A' },
+  { key: 'id', label: 'Invoice', cls: 'c-num', asc: 'Invoice number, lowest first', desc: 'Invoice number, highest first' },
+  { key: 'issued', label: 'Issued', cls: 'c-issued', asc: 'Issue date, oldest first', desc: 'Issue date, newest first', first: 'desc' },
+  { key: 'due', label: 'Due', cls: 'c-due', asc: 'Due date, earliest first', desc: 'Due date, latest first' },
+  { key: 'status', label: 'Status', cls: 'c-status', asc: 'Status, overdue first', desc: 'Status, paid first' },
+  { key: 'cents', label: 'Amount', cls: 'c-amount', asc: 'Amount, smallest first', desc: 'Amount, largest first', first: 'desc' },
+];
+const DEFAULT_SORT = 'status-asc';
+
+let invoices = [];
+let phase = 'loading';          // loading | ready | error
+let filter = { q: '', status: 'all', sort: DEFAULT_SORT };
+const selected = new Set();
+let undo = null;                // { items, wasSelected }
+
+/* ---------- Helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const moneyFmt = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const money = cents => moneyFmt.format(cents / 100);
+const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const date = d => `<time datetime="${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}">${dateFmt.format(d)}</time>`;
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const sum = list => list.reduce((t, i) => t + i.cents, 0);
+const having = status => invoices.filter(i => i.status === status);
+
+function highlight(text) {
+  const at = filter.q ? text.toLowerCase().indexOf(filter.q.toLowerCase()) : -1;
+  if (at < 0) return esc(text);
+  const end = at + filter.q.length;
+  return `${esc(text.slice(0, at))}<mark>${esc(text.slice(at, end))}</mark>${esc(text.slice(end))}`;
+}
+
+function statusText(inv) {
+  if (inv.status === 'overdue') return `${plural(-inv.daysLeft, 'day')} overdue`;
+  if (inv.status === 'due') return inv.daysLeft === 0 ? 'Due today' : `Due in ${plural(inv.daysLeft, 'day')}`;
+  return STATUSES[inv.status];
+}
+
+function searched() {
+  const q = filter.q.toLowerCase();
+  return q ? invoices.filter(i => i.client.toLowerCase().includes(q) || i.id.toLowerCase().includes(q)) : invoices.slice();
+}
+
+function visible() {
+  const [key, dir] = filter.sort.split('-');
+  const flip = dir === 'desc' ? -1 : 1;
+  const value = i => key === 'status' ? URGENCY[i.status] : i[key];
+  const byDue = (a, b) => (a.due ?? Infinity) - (b.due ?? Infinity) || 0;
+  return searched()
+    .filter(i => filter.status === 'all' || i.status === filter.status)
+    .sort((a, b) => {
+      const x = value(a), y = value(b);
+      if (x === null || y === null) return (x === null) - (y === null);   // missing dates always last
+      const order = typeof x === 'string' ? x.localeCompare(y, 'en', { numeric: true }) : x - y;
+      return order * flip || byDue(a, b) || a.id.localeCompare(b.id);
+    });
+}
+
+/* ---------- Filters live in the address, so back, reload and sharing keep them ---------- */
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const [key, dir] = (p.get('sort') || '').split('-');
+  filter = {
+    q: p.get('q') || '',
+    status: Object.hasOwn(STATUSES, p.get('status') || '') ? p.get('status') : 'all',
+    sort: COLUMNS.some(c => c.key === key) && ['asc', 'desc'].includes(dir) ? `${key}-${dir}` : DEFAULT_SORT,
+  };
+  $('q').value = filter.q;
+}
+function writeHash() {
+  const p = new URLSearchParams();
+  if (filter.q) p.set('q', filter.q);
+  if (filter.status !== 'all') p.set('status', filter.status);
+  if (filter.sort !== DEFAULT_SORT) p.set('sort', filter.sort);
+  const s = p.toString();
+  try { history.replaceState(null, '', s ? '#' + s : location.pathname + location.search); } catch { /* some viewers block this */ }
+}
+function setFilter(change) {
+  Object.assign(filter, change);
+  writeHash();
+  render();
+}
+
+/* ---------- Rendering ---------- */
+function buildControls() {
+  $('segments').innerHTML = Object.entries(STATUSES).map(([key, label]) =>
+    `<label><input type="radio" name="status" value="${key}"><span>${label}</span> <span class="n" data-n="${key}"></span></label>`).join('');
+  $('sort').innerHTML = COLUMNS.slice().sort((a, b) => (b.key === 'status') - (a.key === 'status'))
+    .flatMap(c => ['asc', 'desc'].map(d => `<option value="${c.key}-${d}">${c[d]}</option>`)).join('');
+  $('head').innerHTML =
+    `<th role="columnheader" class="c-check"><label class="check"><input type="checkbox" id="all"><span class="all-text">Select all shown</span></label></th>` +
+    COLUMNS.map(c => `<th role="columnheader" scope="col" class="${c.cls}" data-key="${c.key}"><button type="button" class="sort">${c.label}${icon('up')}</button></th>`).join('') +
+    `<th role="columnheader" scope="col" class="c-del"><span class="sr">Delete</span></th>`;
+}
+
+function renderTotals() {
+  const box = $('totals');
+  box.hidden = phase === 'error' || (phase === 'ready' && !invoices.length);
+  if (box.hidden) return;
+  const loading = phase === 'loading';
+  const bone = w => `<span class="bone" style="width:${w}"></span>`;
+  const late = having('overdue').sort((a, b) => a.due - b.due), due = having('due');
+  const note = loading ? bone('28ch')
+    : late.length ? `Overdue plus due. The oldest is ${plural(-late[0].daysLeft, 'day')} late, from ${esc(late[0].client)}.`
+    : 'Overdue plus due. Nothing is late.';
+  const part = (key, label) => {
+    const list = having(key);
+    return `<div><dt>${label}</dt><dd class="${key === 'overdue' && list.length ? 'is-overdue' : ''}">${loading ? bone('5em') : money(sum(list))}
+      <span class="count">${loading ? bone('5em') : plural(list.length, 'invoice')}</span></dd></div>`;
+  };
+  box.innerHTML = `<dl class="owed"><dt>Owed to you</dt><dd class="sum">${loading ? bone('4em') : money(sum(late) + sum(due))}</dd><dd class="note">${note}</dd></dl>
+    <dl class="parts">${part('overdue', 'Overdue')}${part('due', 'Due')}${part('paid', 'Paid')}${part('draft', 'Draft, not sent')}</dl>`;
+}
+
+const SKELETON = Array.from({ length: 8 }, (_, i) => `<tr role="row">
+  <td role="cell" class="c-check"></td>
+  <td role="cell" class="c-client"><span class="bone" style="width:${[62, 48, 74, 55][i % 4]}%"></span></td>
+  <td role="cell" class="c-num"><span class="bone" style="width:72px"></span></td>
+  <td role="cell" class="c-issued"><span class="bone" style="width:88px"></span></td>
+  <td role="cell" class="c-due"><span class="bone" style="width:88px"></span></td>
+  <td role="cell" class="c-status"><span class="bone" style="width:96px"></span></td>
+  <td role="cell" class="c-amount"><span class="bone" style="width:80px"></span></td>
+  <td role="cell" class="c-del"></td></tr>`).join('');
+
+const rowHtml = inv => {
+  const on = selected.has(inv.id);
+  return `<tr role="row" data-id="${inv.id}" class="${on ? 'selected' : ''}">
+    <td role="cell" class="c-check"><label class="check"><input type="checkbox" ${on ? 'checked' : ''} aria-label="Select ${inv.id}, ${esc(inv.client)}"></label></td>
+    <th role="rowheader" scope="row" class="c-client">${highlight(inv.client)}</th>
+    <td role="cell" class="c-num">${highlight(inv.id)}</td>
+    <td role="cell" class="c-issued"><span class="cell-label">Issued </span>${date(inv.issued)}</td>
+    <td role="cell" class="c-due">${inv.due ? `<span class="cell-label">Due </span>${date(inv.due)}` : 'No due date'}</td>
+    <td role="cell" class="c-status"><span class="status ${inv.status}">${icon(inv.status)}${statusText(inv)}</span></td>
+    <td role="cell" class="c-amount">${money(inv.cents)}</td>
+    <td role="cell" class="c-del"><button type="button" class="icon-btn" data-delete aria-label="Delete ${inv.id}, ${esc(inv.client)}">${icon('trash')}</button></td>
+  </tr>`;
+};
+
+function showMessage(title, text, button, action, alert) {
+  const m = $('message');
+  m.hidden = false;
+  if (alert) m.setAttribute('role', 'alert'); else m.removeAttribute('role');
+  m.innerHTML = `<h2>${esc(title)}</h2><p>${esc(text)}</p><button type="button" class="btn primary">${esc(button)}</button>`;
+  m.querySelector('button').onclick = action;
+}
+
+let failure = '';
+const FAILURES = {
+  offline: ['You are offline', 'Your invoices could not be loaded. Reconnect and they will load by themselves, or try again now.'],
+  timeout: ['This is taking too long', 'The server did not answer in time. Check your connection, then try again.'],
+  server: ['Your invoices did not load', 'Something went wrong on our side. Your invoices are not affected. Try again in a moment.'],
+};
+
+function render() {
+  const ready = phase === 'ready', empty = ready && !invoices.length;
+  const list = ready ? visible() : [];
+  const filtered = !!filter.q || filter.status !== 'all';
+
+  renderTotals();
+  $('tools').hidden = $('summary').hidden = phase === 'error' || empty;
+  $('sheet').setAttribute('aria-busy', phase === 'loading');
+  $('q-clear').hidden = !$('q').value;
+  $('reset').hidden = !(ready && filtered && list.length);
+  $('sort').value = filter.sort;
+
+  const pool = searched();
+  document.querySelectorAll('[name=status]').forEach(r => { r.checked = r.value === filter.status; });
+  document.querySelectorAll('[data-n]').forEach(n => {
+    n.textContent = !ready ? '–' : n.dataset.n === 'all' ? pool.length : pool.filter(i => i.status === n.dataset.n).length;
+  });
+  const [key, dir] = filter.sort.split('-');
+  document.querySelectorAll('#head [data-key]').forEach(th => {
+    if (th.dataset.key === key) th.setAttribute('aria-sort', dir === 'asc' ? 'ascending' : 'descending');
+    else th.removeAttribute('aria-sort');
+  });
+
+  const countText = phase === 'loading' ? 'Loading invoices…'
+    : `${filtered ? `${list.length} of ${plural(invoices.length, 'invoice')}` : plural(list.length, 'invoice')}, ${money(sum(list))} in total`;
+  if ($('count').textContent !== countText) $('count').textContent = countText;
+
+  $('table').hidden = phase === 'error' || (ready && !list.length);
+  $('message').hidden = true;
+  $('rows').innerHTML = phase === 'loading' ? SKELETON : list.map(rowHtml).join('');
+
+  if (phase === 'error') {
+    showMessage(...FAILURES[failure], 'Try again', () => { $('sheet').focus({ preventScroll: true }); load(); }, true);
+  } else if (empty) {
+    showMessage('No invoices yet', 'Invoices you create will be listed here with what is owed and what is late.', 'Load sample invoices', () => {
+      closeToast(); invoices = sampleInvoices(); render(); $('sheet').focus({ preventScroll: true });
+    });
+  } else if (ready && !list.length) {
+    const label = filter.status === 'all' ? '' : STATUSES[filter.status].toLowerCase() + ' ';
+    showMessage(filter.q ? `No ${label}invoices match “${filter.q}”` : `No ${label}invoices`,
+      filter.q ? 'Check the spelling, or search by client name or a number such as INV-1050.' : 'Nothing has this status right now.',
+      'Clear filters', resetFilters);
+  }
+  renderSelection();
+}
+
+function renderSelection() {
+  const shown = phase === 'ready' ? visible() : [];
+  const on = shown.filter(i => selected.has(i.id)).length;
+  const all = $('all');
+  all.disabled = !shown.length;
+  all.checked = !!on && on === shown.length;
+  all.indeterminate = on > 0 && on < shown.length;
+
+  const slot = $('bar-slot');
+  const chosen = invoices.filter(i => selected.has(i.id));
+  if (!chosen.length) slot.innerHTML = '';
+  else {
+    if (!slot.firstChild) {
+      slot.innerHTML = `<div class="panel"><p id="sel-text" role="status"></p>
+        <button type="button" class="btn text" id="sel-clear">Clear</button>
+        <button type="button" class="btn" id="sel-delete"></button></div>`;
+      $('sel-clear').onclick = () => { selected.clear(); render(); $('sheet').focus({ preventScroll: true }); };
+      $('sel-delete').onclick = e => remove([...selected], e.detail === 0);
+    }
+    const hiddenCount = chosen.length - on;
+    $('sel-text').innerHTML = `<strong>${money(sum(chosen))}</strong><span>${chosen.length} selected${hiddenCount ? `, ${hiddenCount} hidden by filters` : ''}</span>`;
+    $('sel-delete').innerHTML = `${icon('trash')}Delete ${chosen.length}`;
+  }
+  syncDock();
+}
+const syncDock = () => document.body.classList.toggle('dock-open', !!($('bar-slot').firstChild || $('toast-slot').firstChild));
+
+function resetFilters() {
+  $('q').value = '';
+  setFilter({ q: '', status: 'all' });
+  $('q').focus({ preventScroll: true });
+}
+
+/* ---------- Delete and undo ---------- */
+const toastTimer = { id: 0, left: 0, started: 0 };
+function pauseToast() {
+  if (!toastTimer.id) return;
+  clearTimeout(toastTimer.id); toastTimer.id = 0;
+  toastTimer.left -= Date.now() - toastTimer.started;
+}
+function resumeToast() {
+  const slot = $('toast-slot');
+  if (toastTimer.id || !slot.firstChild || document.hidden || slot.matches(':hover') || slot.contains(document.activeElement)) return;
+  toastTimer.started = Date.now();
+  toastTimer.id = setTimeout(closeToast, Math.max(1500, toastTimer.left));
+}
+function closeToast() {
+  clearTimeout(toastTimer.id); toastTimer.id = 0;
+  if ($('toast-slot').contains(document.activeElement)) $('sheet').focus({ preventScroll: true });
+  $('toast-slot').innerHTML = '';
+  undo = null;
+  syncDock();
+}
+
+function remove(ids, byKeyboard) {
+  const gone = invoices.filter(i => ids.includes(i.id));
+  if (!gone.length) return;
+  // A second delete while Undo is showing joins it, so Undo never drops the earlier one.
+  undo = {
+    items: [...(undo?.items ?? []), ...gone],
+    wasSelected: [...(undo?.wasSelected ?? []), ...gone.filter(i => selected.has(i.id)).map(i => i.id)],
+  };
+  invoices = invoices.filter(i => !ids.includes(i.id));
+  ids.forEach(id => selected.delete(id));
+  render();
+  showUndo(byKeyboard);
+}
+
+function showUndo(byKeyboard) {
+  const { items } = undo;
+  const text = items.length === 1 ? `${items[0].id} deleted<span>${esc(items[0].client)}</span>` : `${items.length} invoices deleted`;
+  $('toast-slot').innerHTML = `<div class="panel"><p>${text}</p>
+    <button type="button" class="btn text" id="undo">Undo</button>
+    <button type="button" class="icon-btn" id="toast-close" aria-label="Dismiss message">${icon('close')}</button></div>`;
+  $('undo').onclick = restore;
+  $('toast-close').onclick = closeToast;
+  clearTimeout(toastTimer.id); toastTimer.id = 0; toastTimer.left = 10000;
+  // Keyboard users land on Undo (and the message waits for them); a repeated Enter then undoes instead of deleting more.
+  if (byKeyboard) $('undo').focus({ preventScroll: true });
+  else $('sheet').focus({ preventScroll: true });
+  resumeToast();
+  syncDock();
+}
+
+function restore() {
+  if (!undo) return;
+  const { items, wasSelected } = undo;
+  invoices = [...invoices, ...items];
+  wasSelected.forEach(id => selected.add(id));
+  closeToast();
+  render();
+  const row = document.querySelector(`tr[data-id="${items.at(-1).id}"]`);
+  if (row) {
+    row.querySelector('[data-delete]').focus({ preventScroll: true });
+    row.scrollIntoView({ block: 'nearest' });
+  }
+}
+
+/* ---------- Loading ---------- */
+let current = 0;
+async function load() {
+  const mine = ++current;
+  const abort = new AbortController();
+  phase = 'loading';
+  render();
+  const slow = setTimeout(() => { $('slow').hidden = false; $('slow').textContent = 'Still loading. The connection is slow.'; }, 3000);
+  const limit = setTimeout(() => abort.abort(), 12000);
+  try {
+    const data = await requestInvoices(abort.signal);
+    if (mine !== current) return;
+    invoices = data;
+    phase = 'ready';
+  } catch (err) {
+    if (mine !== current) return;
+    failure = FAILURES[err.message] ? err.message : 'server';
+    phase = 'error';
+  } finally {
+    clearTimeout(slow); clearTimeout(limit);
+    if (mine === current) { $('slow').hidden = true; $('slow').textContent = ''; }
+  }
+  render();
+}
+
+/* ---------- Events ---------- */
+buildControls();
+readHash();
+
+$('q').addEventListener('input', e => setFilter({ q: e.target.value.trim() }));
+$('q').addEventListener('keydown', e => {
+  if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.target.value = ''; setFilter({ q: '' }); }
+  if (e.key === 'Enter') e.target.blur();   // puts the phone keyboard away; results are already shown
+});
+$('q-clear').addEventListener('click', () => { $('q').value = ''; setFilter({ q: '' }); $('q').focus(); });
+$('segments').addEventListener('change', e => setFilter({ status: e.target.value }));
+$('sort').addEventListener('change', e => setFilter({ sort: e.target.value }));
+$('reset').addEventListener('click', resetFilters);
+
+$('head').addEventListener('click', e => {
+  const th = e.target.closest('[data-key]');
+  if (!th || !e.target.closest('.sort')) return;
+  const col = COLUMNS.find(c => c.key === th.dataset.key);
+  const [key, dir] = filter.sort.split('-');
+  const next = key === col.key ? (dir === 'asc' ? 'desc' : 'asc') : col.first || 'asc';
+  setFilter({ sort: `${col.key}-${next}` });
+});
+$('all').addEventListener('change', e => {
+  visible().forEach(i => e.target.checked ? selected.add(i.id) : selected.delete(i.id));
+  document.querySelectorAll('#rows tr').forEach(tr => {
+    tr.classList.toggle('selected', e.target.checked);
+    tr.querySelector('input').checked = e.target.checked;
+  });
+  renderSelection();
+});
+$('rows').addEventListener('change', e => {
+  const tr = e.target.closest('tr');
+  if (e.target.checked) selected.add(tr.dataset.id); else selected.delete(tr.dataset.id);
+  tr.classList.toggle('selected', e.target.checked);
+  renderSelection();
+});
+$('rows').addEventListener('click', e => {
+  const btn = e.target.closest('[data-delete]');
+  if (btn) remove([btn.closest('tr').dataset.id], e.detail === 0);
+});
+
+const slot = $('toast-slot');
+slot.addEventListener('mouseenter', pauseToast);
+slot.addEventListener('mouseleave', resumeToast);
+slot.addEventListener('focusin', pauseToast);
+slot.addEventListener('focusout', () => setTimeout(resumeToast));
+document.addEventListener('visibilitychange', () => document.hidden ? pauseToast() : resumeToast());
+addEventListener('hashchange', () => { readHash(); render(); });
+addEventListener('online', () => { if (phase === 'error' && failure === 'offline') load(); });
+
+load();
+</script>
+</body>
+</html>

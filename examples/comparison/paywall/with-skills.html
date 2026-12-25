@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1c1e">
+<meta name="color-scheme" content="dark">
+<title>Driftwell Plus</title>
+<style>
+  /* One dark theme on purpose: this screen is mostly opened in bed, with the lights off. */
+  :root {
+    color-scheme: dark;
+    --bg: #0f1c1e;
+    --surface: #18292b;
+    --surface-on: #223638;
+    --line: #2b4143;
+    --edge: #6b8583;
+    --ink: #eaf1ee;
+    --ink-2: #a9bcb9;
+    --sea: #6fa3a0;
+    --dawn: #f4bd86;
+    --dawn-hover: #f9cc9f;
+    --on-dawn: #2a1808;
+    --bad: #ffb3ab;
+    --bad-bg: #3b2224;
+    --ease-out: cubic-bezier(.22, 1, .36, 1);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 400 1rem/1.5 "Avenir Next", Avenir, Seravek, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, p, dl, dd, ul, fieldset { margin: 0; padding: 0; }
+  h1, h2 { font-weight: 600; text-wrap: balance; }
+  h1 { font-size: 2rem; line-height: 1.12; letter-spacing: -.02em; }
+  h1:focus { outline: none; }
+  p { text-wrap: pretty; }
+  button, select { font: inherit; color: inherit; }
+  button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .small { font-size: .875rem; color: var(--ink-2); }
+  .num { font-variant-numeric: tabular-nums; }
+
+  .page {
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
+  }
+
+  /* Top bar */
+  .top {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-top: max(8px, env(safe-area-inset-top));
+    min-height: 60px;
+  }
+  .brand { font-weight: 600; }
+  .close {
+    display: grid; place-items: center;
+    width: 44px; height: 44px; margin-right: -12px;
+    background: none; border: 0; border-radius: 50%;
+  }
+  .close svg { width: 24px; height: 24px; }
+
+  /* Layout: story, buy, extras on a phone. Two columns on desktop. */
+  .offer { display: grid; gap: 32px; padding-top: 8px; }
+  .story { display: grid; gap: 12px; }
+  .lead { color: var(--ink-2); max-width: 44ch; }
+
+  /* The night, to scale: 48 bars, 10 minutes each */
+  .night { display: grid; gap: 16px; margin: 12px 0 0; }
+  .night-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 4px; }
+  .night-head b { font-weight: 600; }
+  .night-head span { font-size: .875rem; color: var(--ink-2); }
+  .bars { display: flex; align-items: center; gap: 2px; height: 32px; }
+  .bars i {
+    flex: 1; min-width: 0; height: var(--h); border-radius: 2px;
+    background: var(--c);
+    animation: wake 480ms var(--ease-out) backwards;
+    animation-delay: calc(var(--i) * 18ms);
+  }
+  .bars i.off { height: 2px; background: var(--edge); animation: none; }
+  .plus-night .bars { height: 56px; }
+  @keyframes wake { from { transform: scaleY(.06); opacity: .3; } }
+  .hours { display: flex; justify-content: space-between; margin-top: 4px; }
+
+  /* Plans */
+  .buy { display: grid; gap: 24px; align-content: start; }
+  .plans { border: 0; display: grid; gap: 12px; min-width: 0; }
+  .plans legend { padding: 0; margin-bottom: 12px; font-weight: 600; }
+  .plan {
+    display: grid; grid-template-columns: 20px 1fr auto; column-gap: 12px;
+    padding: 16px; border-radius: 16px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--edge);
+    cursor: pointer;
+    transition: background-color 160ms var(--ease-out);
+  }
+  .plan:has(input:checked) { background: var(--surface-on); box-shadow: inset 0 0 0 2px var(--dawn); }
+  .plan:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .plan input {
+    appearance: none; -webkit-appearance: none;
+    width: 20px; height: 20px; margin: 2px 0 0;
+    border: 2px solid var(--edge); border-radius: 50%;
+    outline: none; cursor: inherit;
+  }
+  .plan input:checked { border: 6px solid var(--dawn); background: var(--on-dawn); }
+  .plan input:focus-visible { border-color: var(--ink); }
+  .plan b { font-weight: 600; }
+  .plan .small { display: block; }
+  .plan .wide { grid-column: 2 / -1; }
+  .plan .price { text-align: right; white-space: nowrap; }
+  fieldset:disabled .plan { cursor: default; }
+
+  /* What happens when */
+  .when { display: grid; gap: 8px; }
+  .when:empty { display: none; }
+  .when div { display: grid; grid-template-columns: 4.5rem 1fr; gap: 12px; }
+  .when dt { color: var(--ink-2); }
+
+  /* Action */
+  .action > .terms { margin-top: 12px; }
+  #notice:not(:empty) { margin-bottom: 12px; }
+  .cta {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    width: 100%; min-height: 56px; padding: 12px 24px;
+    border: 0; border-radius: 16px;
+    background: var(--dawn); color: var(--on-dawn);
+    font-weight: 600; font-size: 1.125rem; line-height: 1.25;
+    transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  }
+  .cta:active { transform: scale(.98); }
+  .cta[aria-disabled="true"] { cursor: progress; transform: none; }
+  .spin {
+    flex: none; width: 20px; height: 20px; border-radius: 50%;
+    border: 3px solid rgb(42 24 8 / .3); border-top-color: var(--on-dawn);
+    animation: spin 800ms linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(1turn); } }
+  .terms { text-align: center; }
+
+  .notice { padding: 12px 16px; border-radius: 12px; background: var(--surface-on); }
+  .notice.bad { background: var(--bad-bg); }
+  .notice h2 { font-size: 1rem; display: flex; gap: 8px; align-items: center; }
+  .notice.bad h2 { color: var(--bad); }
+  .notice svg { width: 20px; height: 20px; flex: none; }
+
+  .text-btn {
+    min-height: 44px; padding: 8px 0;
+    background: none; border: 0;
+    text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 4px;
+  }
+  .links { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 24px; }
+
+  /* Extras */
+  .extras { list-style: none; display: grid; gap: 16px; }
+  .extras b { font-weight: 600; display: block; }
+  .extras span { color: var(--ink-2); }
+
+  /* Success and app views */
+  .single { max-width: 30rem; margin: 0 auto; padding: 48px 0; display: grid; gap: 24px; }
+  .tick { width: 56px; height: 56px; color: var(--dawn); fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .tick circle { stroke-dasharray: 132; animation: draw 290ms var(--ease-out) backwards; }
+  .tick path { stroke-dasharray: 28; animation: draw 180ms 290ms var(--ease-out) backwards; }
+  @keyframes draw { from { stroke-dashoffset: 132; } }
+
+  /* Preview controls: not part of the product */
+  .preview { margin-top: 48px; border-top: 1px solid var(--line); padding: 16px 0 max(24px, env(safe-area-inset-bottom)); }
+  .preview summary { min-height: 44px; padding: 12px 0; cursor: pointer; width: fit-content; }
+  .preview-body { display: flex; flex-wrap: wrap; gap: 16px 24px; align-items: end; padding-top: 8px; }
+  .preview label { display: grid; gap: 8px; flex: 1 1 14rem; max-width: 20rem; }
+  .preview select {
+    width: 100%; min-height: 44px; padding: 8px 12px; font-size: 1rem; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--edge); border-radius: 8px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cta:not([aria-disabled="true"]):hover { background: var(--dawn-hover); }
+    .plan:hover { background: var(--surface-on); }
+    .close:hover { background: var(--surface); }
+    .text-btn:hover { text-decoration-color: currentColor; }
+  }
+
+  /* Phones tall enough to spare the room keep price and button in reach. */
+  @media (max-width: 55.99rem) and (min-height: 40rem) {
+    .action {
+      position: sticky; bottom: 0; z-index: 1;
+      margin: 0 -24px; padding: 12px 24px max(12px, env(safe-area-inset-bottom));
+      background: var(--bg); border-top: 1px solid var(--line);
+    }
+  }
+  @media (max-width: 55.99rem) {
+    .top, .offer { max-width: 34rem; margin: 0 auto; }
+  }
+  @media (min-width: 56rem) {
+    .top { padding-top: 16px; }
+    h1 { font-size: 3rem; }
+    .lead { font-size: 1.125rem; }
+    .offer {
+      grid-template: "story buy" auto "extras buy" 1fr / minmax(0, 1fr) 25rem;
+      gap: 40px 80px; padding-top: 48px;
+    }
+    .story { grid-area: story; gap: 16px; }
+    .buy { grid-area: buy; }
+    .extras { grid-area: extras; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .night { margin-top: 32px; gap: 24px; }
+    .bars { height: 48px; gap: 4px; }
+    .plus-night .bars { height: 96px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bars i, .tick circle, .tick path { animation: none; }
+    .spin { animation-duration: 3s; }
+    .cta, .plan { transition: none; }
+    .cta:active { transform: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Offer -->
+  <div id="view-offer">
+    <header class="top">
+      <span class="brand">Driftwell Plus</span>
+      <button class="close" id="close" type="button" aria-label="Close and keep the free version">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+
+    <main class="offer">
+      <section class="story">
+        <h1 tabindex="-1">Sleep sounds that last until morning</h1>
+        <p class="lead">The free timer stops after 30 minutes. With Plus you can play all night, and choose from 80 sounds instead of 5.</p>
+
+        <div class="night" role="img" aria-label="An example night from 11 pm to 7 am. Free plays for the first 30 minutes. Plus plays for all 8 hours.">
+          <div>
+            <div class="night-head"><b>Free</b><span>Stops at 11:30 pm</span></div>
+            <div class="bars" id="bars-free"></div>
+          </div>
+          <div class="plus-night">
+            <div class="night-head"><b>Plus</b><span>Still playing at 7 am</span></div>
+            <div class="bars" id="bars-plus"></div>
+            <div class="hours small num"><span>11 pm</span><span>3 am</span><span>7 am</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="buy" aria-label="Choose a plan">
+        <fieldset class="plans" id="plans">
+          <legend>Choose your plan</legend>
+          <label class="plan">
+            <input type="radio" name="plan" value="yearly" checked>
+            <span><b>Yearly</b><span class="small">7 days free first</span></span>
+            <span class="price num"><b id="price-yearly">$39.99 a year</b><span class="small" id="per-month">$3.33 a month</span></span>
+            <span class="small num wide" id="saving">Save $43.89 against monthly</span>
+          </label>
+          <label class="plan">
+            <input type="radio" name="plan" value="monthly">
+            <span><b>Monthly</b><span class="small">No free trial</span></span>
+            <span class="price num"><b id="price-monthly">$6.99 a month</b></span>
+          </label>
+        </fieldset>
+
+        <dl class="when num" id="when" aria-live="polite"></dl>
+
+        <div class="action">
+          <div id="notice" role="alert"></div>
+          <button class="cta" id="cta" type="button">Start my 7 free days</button>
+          <p class="terms small num" id="terms"></p>
+          <p class="terms small" id="progress" role="status" hidden></p>
+        </div>
+
+        <div class="links">
+          <button class="text-btn" id="restore" type="button">Restore purchases</button>
+          <button class="text-btn" id="decline" type="button">Keep the free version</button>
+        </div>
+      </section>
+
+      <ul class="extras">
+        <li><b>80 sounds</b><span>The free version has 5.</span></li>
+        <li><b>Mix your own</b><span>Play several sounds together.</span></li>
+        <li><b>Works offline</b><span>Keep listening with no signal.</span></li>
+      </ul>
+    </main>
+  </div>
+
+  <!-- Success -->
+  <main class="single" id="view-done" hidden>
+    <svg class="tick" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="m15 25 6 6 12-13"/></svg>
+    <h1 tabindex="-1" id="done-title"></h1>
+    <p class="lead" id="done-text"></p>
+    <dl class="when num" id="done-when"></dl>
+    <button class="cta" id="done-go" type="button">Go to my sounds</button>
+    <p class="terms small">Cancel any time in the app settings.</p>
+  </main>
+
+  <!-- Stand-in for the app behind this screen -->
+  <main class="single" id="view-app" hidden>
+    <h1 tabindex="-1" id="app-title"></h1>
+    <p class="lead" id="app-text"></p>
+    <div id="app-notice" role="status"></div>
+    <div><button class="text-btn" id="reopen" type="button">See Driftwell Plus</button></div>
+  </main>
+
+  <details class="preview">
+    <summary class="small">Preview controls (not part of the app)</summary>
+    <div class="preview-body">
+      <label class="small">Next purchase
+        <select id="sim-buy">
+          <option value="ok">Goes through</option>
+          <option value="slow">Goes through slowly</option>
+          <option value="declined">Fails: payment declined</option>
+          <option value="lost">Fails: connection lost</option>
+          <option value="cancelled">Customer cancels</option>
+        </select>
+      </label>
+      <label class="small">Next restore
+        <select id="sim-restore">
+          <option value="none">Finds nothing</option>
+          <option value="found">Finds a subscription</option>
+          <option value="failed">Fails: store unavailable</option>
+        </select>
+      </label>
+      <button class="text-btn" id="reset" type="button">Start over</button>
+    </div>
+  </details>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* In the shipped app, take prices from the store so currency and tax are right. */
+  const PLANS = { yearly: { price: 39.99, trialDays: 7, remindBefore: 2 }, monthly: { price: 6.99 } };
+
+  const $ = id => document.getElementById(id);
+  const money = n => '$' + n.toFixed(2);
+  const day = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return d; };
+  const nextMonth = () => {
+    const now = new Date();
+    const last = new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate();
+    return new Date(now.getFullYear(), now.getMonth() + 1, Math.min(now.getDate(), last));
+  };
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
+  const yearly = money(PLANS.yearly.price), monthly = money(PLANS.monthly.price);
+  let busy = null;          // null | 'buy' | 'restore'
+  let subscribed = false;
+  let unsure = false;       // connection dropped mid-purchase: check before buying again
+  let view = 'offer';
+  let run = 0;              // lets "Start over" ignore an answer still on its way
+
+  const plan = () => document.querySelector('input[name="plan"]:checked').value;
+  const trialDates = () => ({
+    remind: day(addDays(PLANS.yearly.trialDays - PLANS.yearly.remindBefore)),
+    charge: day(addDays(PLANS.yearly.trialDays))
+  });
+
+  /* ---------- drawing ---------- */
+  function rows(el, list) {
+    el.replaceChildren(...list.map(([when, what]) => {
+      const row = document.createElement('div');
+      const dt = document.createElement('dt'), dd = document.createElement('dd');
+      dt.textContent = when; dd.textContent = what;
+      row.append(dt, dd);
+      return row;
+    }));
+  }
+
+  function drawPlan() {
+    const t = trialDates();
+    if (plan() === 'yearly') {
+      rows($('when'), [
+        ['Today', 'Everything in Plus, free'],
+        [t.remind, 'We email you a reminder'],
+        [t.charge, `${yearly} charged, unless you cancel`]
+      ]);
+      $('terms').textContent = `Free until ${t.charge}, then ${yearly} a year. Renews yearly. Cancel any time in the app settings.`;
+    } else {
+      rows($('when'), [
+        ['Today', `${monthly} charged, Plus turns on`],
+        [day(nextMonth()), `Renews at ${monthly}`],
+        ['Any time', 'Cancel in the app settings']
+      ]);
+      $('terms').textContent = `${monthly} today, then ${monthly} a month. Renews monthly. Cancel any time in the app settings.`;
+    }
+    drawBusy();
+  }
+
+  function drawBusy() {
+    const label = busy === 'buy' ? 'Contacting the store'
+      : unsure ? (busy ? 'Checking your purchase' : 'Check my purchase')
+      : plan() === 'yearly' ? 'Start my 7 free days' : `Subscribe for ${monthly} a month`;
+    $('cta').textContent = label;
+    if (busy === 'buy' || (busy && unsure)) {
+      const s = document.createElement('span');
+      s.className = 'spin'; s.setAttribute('aria-hidden', 'true');
+      $('cta').prepend(s);
+    }
+    $('terms').hidden = unsure;
+    $('cta').setAttribute('aria-disabled', String(!!busy));
+    $('restore').setAttribute('aria-disabled', String(!!busy));
+    $('restore').textContent = busy === 'restore' ? 'Checking purchases' : 'Restore purchases';
+    $('plans').disabled = !!busy;
+  }
+
+  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.2v.1"/></svg>';
+  function notice(title, text, { bad = false } = {}) {
+    const target = view === 'app' ? $('app-notice') : $('notice');
+    const box = document.createElement('div');
+    box.className = 'notice' + (bad ? ' bad' : '');
+    const h = document.createElement('h2'), p = document.createElement('p');
+    h.innerHTML = bad ? ICON : '';
+    h.append(title); p.textContent = text;
+    box.append(h, p);
+    target.replaceChildren(box);
+  }
+  function clearNotice() { $('notice').replaceChildren(); $('app-notice').replaceChildren(); }
+
+  function show(next) {
+    view = next;
+    for (const v of ['offer', 'done', 'app']) $('view-' + v).hidden = v !== next;
+    if (next === 'app') {
+      $('app-title').textContent = subscribed ? 'Driftwell Plus is on' : 'You’re on the free version';
+      $('app-text').textContent = subscribed
+        ? 'You have 80 sounds, mixing, offline play and the all-night timer.'
+        : 'You have 5 sounds and a 30-minute timer.';
+      $('reopen').hidden = subscribed;
+    }
+    window.scrollTo(0, 0);
+    $('view-' + next).querySelector('h1').focus({ preventScroll: true });
+  }
+
+  function done(title, text, list) {
+    subscribed = true;
+    clearNotice();
+    if (view === 'app') { show('app'); return; }   // closed while the store was working
+    $('done-title').textContent = title;
+    $('done-text').textContent = text;
+    rows($('done-when'), list);
+    show('done');
+  }
+
+  /* ---------- simulated store ---------- */
+  async function storeBuy(result) {
+    await wait(result === 'slow' ? 6000 : 1600);
+    if (result === 'ok' || result === 'slow') return;
+    throw new Error(result);
+  }
+  async function storeRestore(result) {
+    await wait(1200);
+    if (result === 'failed') throw new Error('failed');
+    return result === 'found';
+  }
+
+  async function withStore(kind, job) {
+    if (busy) return;                       // one tap, one request
+    clearNotice();
+    if (!navigator.onLine) {
+      notice('You’re offline', 'Nothing was charged. Connect to the internet and try again.', { bad: true });
+      return;
+    }
+    const mine = ++run;
+    busy = kind; drawBusy();
+    const slow = setTimeout(() => {
+      $('progress').textContent = 'Still working. You don’t need to tap again.';
+      $('progress').hidden = false;
+    }, 3000);
+    let finish;
+    try { finish = await job(); }
+    finally { clearTimeout(slow); }
+    if (mine !== run) return;
+    $('progress').hidden = true;
+    busy = null; drawPlan();
+    finish();
+  }
+
+  function buy() {
+    const chosen = plan();
+    return withStore('buy', async () => {
+      try {
+        await storeBuy($('sim-buy').value);
+        const t = trialDates();
+        return () => chosen === 'yearly'
+          ? done('Your 7 free days have started', 'Everything in Plus is ready for tonight.', [
+              ['Today', 'Nothing charged'],
+              [t.remind, 'We email you a reminder'],
+              [t.charge, `${yearly} for the year, unless you cancel`]])
+          : done('Driftwell Plus is on', 'Everything in Plus is ready for tonight.', [
+              ['Today', `${monthly} charged`],
+              [day(nextMonth()), `Renews at ${monthly}`]]);
+      } catch (e) {
+        if (e.message === 'cancelled') return () =>
+          notice('Purchase cancelled', 'Nothing was charged.');
+        if (e.message === 'lost') return () => {
+          unsure = true; drawBusy();
+          notice('We lost the connection', 'We can’t tell if this went through. Check first, so you don’t pay twice.', { bad: true });
+        };
+        return () =>
+          notice('Your payment was declined', 'Nothing was charged. Check your payment method, then try again.', { bad: true });
+      }
+    });
+  }
+
+  function restore() {
+    return withStore('restore', async () => {
+      try {
+        const found = await storeRestore($('sim-restore').value);
+        return () => {
+          const checking = unsure;
+          unsure = false; drawBusy();
+          if (found) done(checking ? 'Your purchase went through' : 'Your subscription is restored', 'Driftwell Plus is on for this device.', []);
+          else if (checking) notice('It didn’t go through', 'Nothing was charged. You can try again now.');
+          else notice('No subscription found', 'If you bought Plus with another store account, sign in to that one and try again.');
+        };
+      } catch {
+        return () => notice('We couldn’t reach the store', 'Your purchases are safe. Try again in a minute.', { bad: true });
+      }
+    });
+  }
+
+  /* ---------- the night, to scale ---------- */
+  function drawNight() {
+    const total = 48, freeBars = 3;         // 8 hours in 10-minute bars; 30 minutes is 3
+    const make = lit => Array.from({ length: total }, (_, i) => {
+      const bar = document.createElement('i');
+      const swell = .56 + .26 * Math.sin(i * .62) + .16 * Math.sin(i * 1.7 + 1);
+      bar.style.setProperty('--i', i);
+      bar.style.setProperty('--h', Math.round(swell * 100) + '%');
+      const dawn = Math.max(0, (i - 30) / 17) * 100;
+      bar.style.setProperty('--c', `color-mix(in oklab, var(--dawn) ${dawn.toFixed(0)}%, var(--sea))`);
+      if (i >= lit) bar.className = 'off';
+      return bar;
+    });
+    $('bars-free').replaceChildren(...make(freeBars));
+    $('bars-plus').replaceChildren(...make(total));
+  }
+
+  /* ---------- wiring ---------- */
+  $('price-yearly').textContent = `${yearly} a year`;
+  $('price-monthly').textContent = `${monthly} a month`;
+  $('per-month').textContent = `${money(PLANS.yearly.price / 12)} a month`;
+  $('saving').textContent = `Save ${money(PLANS.monthly.price * 12 - PLANS.yearly.price)} against monthly`;
+
+  $('plans').addEventListener('change', () => { clearNotice(); drawPlan(); });
+  $('cta').addEventListener('click', () => unsure ? restore() : buy());
+  $('restore').addEventListener('click', restore);
+  const close = () => { clearNotice(); show('app'); };
+  $('close').addEventListener('click', close);
+  $('decline').addEventListener('click', close);
+  $('done-go').addEventListener('click', () => show('app'));
+  $('reopen').addEventListener('click', () => { clearNotice(); show('offer'); });
+  $('reset').addEventListener('click', () => {
+    run++; busy = null; subscribed = false; unsure = false;
+    $('progress').hidden = true;
+    document.querySelector('input[value="yearly"]').checked = true;
+    clearNotice(); drawPlan(); show('offer');
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && view === 'offer' && e.target.tagName !== 'SELECT') close();
+  });
+
+  drawNight();
+  drawPlan();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Checkout – Crumb</title>
+<style>
+/* Look: a blue-striped bakery tea towel on a floured bench. */
+:root {
+  color-scheme: light dark;
+  --bench: #e9edf3;
+  --cloth: #ffffff;
+  --ink: #182338;
+  --muted: #536079;
+  --line: #d5dbe6;
+  --field-line: #78859d;
+  --accent: #21418f;
+  --accent-press: #18326f;
+  --on-accent: #ffffff;
+  --tint: #e8eefb;
+  --danger: #ae2323;
+  --danger-tint: #fcebea;
+  --ok: #1d6b45;
+  --shadow: 0 1px 2px rgb(24 35 56 / .08), 0 8px 24px rgb(24 35 56 / .07);
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bench: #10151e;
+    --cloth: #1a212d;
+    --ink: #e6eaf2;
+    --muted: #a5b0c4;
+    --line: #323c4d;
+    --field-line: #77849b;
+    --accent: #a6bdf7;
+    --accent-press: #c0d0fa;
+    --on-accent: #111a30;
+    --tint: #26334f;
+    --danger: #ffa59d;
+    --danger-tint: #40211f;
+    --ok: #85d3a9;
+    --shadow: none;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding: 88px 0 32px; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bench);
+  color: var(--ink);
+  font: 400 16px/1.5 "Avenir Next", Avenir, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+}
+h1, h2, p, dl, dd, ul, fieldset { margin: 0; padding: 0; }
+fieldset { border: 0; min-width: 0; }
+ul { list-style: none; }
+h1, h2 { font-weight: 600; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 32px; letter-spacing: -.02em; }
+h2 { font-size: 20px; }
+[hidden] { display: none !important; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1:focus { outline: none; }
+.num { font-variant-numeric: tabular-nums; }
+.sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+.brand { display: block; padding-block: 16px; font-size: 24px; font-weight: 600; letter-spacing: -.02em; color: var(--accent); }
+
+/* The towel: woven stripes close the top and bottom of the order. */
+.towel { background: var(--cloth); box-shadow: var(--shadow); }
+.weave {
+  height: 16px;
+  background: linear-gradient(
+    transparent 0 2px, var(--accent) 2px 4px, transparent 4px 6px,
+    var(--accent) 6px 12px, transparent 12px 14px, var(--accent) 14px 16px);
+}
+
+/* Order summary. Phone: a bar that stays in reach. Desktop: always open. */
+.summary { position: sticky; top: 0; z-index: 2; }
+.summary-toggle {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; min-height: 56px; padding: 0 16px;
+  border: 0; background: none; text-align: left; font-weight: 600;
+}
+.summary-toggle:focus-visible { outline-offset: -4px; }
+.summary-toggle .num { margin-left: auto; font-size: 20px; }
+.chev { width: 16px; height: 16px; transition: transform .2s var(--ease-out); }
+[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.summary-title { display: none; }
+.summary-body { display: none; padding: 8px 16px 24px; max-height: calc(100dvh - 88px); overflow: auto; }
+.summary.open .summary-body { display: block; }
+.items { display: grid; gap: 16px; }
+.items li { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; }
+.items svg { width: 56px; height: 56px; }
+.items b { display: block; font-weight: 600; }
+.items small, .muted { font-size: 14px; color: var(--muted); }
+.totals { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+.totals div { display: flex; justify-content: space-between; gap: 16px; }
+.totals .total { font-weight: 600; font-size: 20px; }
+.arrives { margin-top: 16px; }
+.arrives b { display: block; font-weight: 600; }
+
+/* Form */
+main.wrap { padding-block: 24px 48px; }
+.sheet { display: grid; gap: 40px; margin-top: 24px; }
+.group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.group > h2, .wide { grid-column: 1 / -1; }
+.group > h2 { margin-bottom: 4px; }
+b { font-weight: 600; }
+.field label, .legend { display: block; padding: 0; margin-bottom: 8px; font-weight: 600; }
+.field .opt { font-weight: 400; color: var(--muted); }
+.box { position: relative; }
+.field input {
+  display: block; width: 100%; height: 48px; padding: 0 12px;
+  background: var(--cloth); border: 1px solid var(--field-line); border-radius: 8px;
+  font-size: 16px;
+  transition: border-color .15s ease-out, box-shadow .15s ease-out;
+}
+.field input::placeholder { color: var(--muted); opacity: 1; }
+.field input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+.field input:-webkit-autofill { -webkit-text-fill-color: var(--ink); box-shadow: inset 0 0 0 60px var(--tint); }
+.field input[aria-invalid="true"] { border-color: var(--danger); box-shadow: inset 0 0 0 1px var(--danger); }
+.msg { min-height: 24px; padding-top: 4px; font-size: 14px; line-height: 20px; color: var(--muted); }
+.msg.bad { color: var(--danger); font-weight: 600; }
+.msg.bad::before {
+  content: "!"; display: inline-grid; place-items: center;
+  width: 16px; height: 16px; margin-right: 6px; border-radius: 50%;
+  background: var(--danger); color: var(--cloth); font-size: 12px; line-height: 1;
+}
+#card { padding-right: 112px; }
+.card-brand {
+  position: absolute; right: 12px; top: 0; height: 48px; display: grid; place-items: center;
+  font-size: 14px; font-weight: 600; color: var(--accent); pointer-events: none;
+}
+
+/* Slot choices: native radios, the whole tile is the target. */
+.days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pick { position: relative; display: block; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pick span {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  height: 100%; min-height: 56px; padding: 8px 4px; text-align: center; line-height: 1.3;
+  background: var(--cloth); border: 1px solid var(--field-line); border-radius: 8px;
+  transition: background-color .12s ease-out, border-color .12s ease-out, transform .12s ease-out;
+}
+.pick b { font-weight: 600; }
+.pick small { font-size: 14px; color: var(--muted); }
+.pick input:active:not(:disabled) + span { transform: scale(.97); }
+.pick input:checked + span { background: var(--tint); border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.pick input:checked + span b { color: var(--accent); }
+/* The tick sits on the corner so choosing a tile never shifts its label. */
+.pick input:checked + span::before {
+  content: ""; position: absolute; top: -7px; right: -5px;
+  width: 20px; height: 20px; border-radius: 50%; background: var(--accent);
+}
+.pick input:checked + span::after {
+  content: ""; position: absolute; top: -3px; right: 2px; width: 6px; height: 10px;
+  border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.pick input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.pick input:disabled { cursor: not-allowed; }
+.pick input:disabled + span { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+.pick input:disabled + span b { font-weight: 400; text-decoration: line-through; }
+@media (hover: hover) {
+  .pick input:hover:not(:disabled, :checked) + span { border-color: var(--accent); }
+}
+
+/* Demo helper */
+.demo { padding: 12px 16px; border: 1px dashed var(--field-line); border-radius: 8px; margin-bottom: 16px; }
+.demo div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.btn2 {
+  min-height: 44px; padding: 0 16px; border: 1px solid var(--field-line); border-radius: 8px;
+  background: var(--cloth); font-weight: 600; color: var(--accent);
+  transition: transform .12s ease-out, border-color .12s ease-out;
+}
+.btn2:active { transform: scale(.97); }
+.demo .btn2 { font-size: 14px; }
+
+/* Pay */
+.notice { padding: 16px; margin-bottom: 16px; border-radius: 8px; background: var(--danger-tint); animation: rise .24s var(--ease-out); }
+.notice b { display: block; color: var(--danger); font-weight: 600; }
+.notice .btn2 { margin-top: 12px; }
+.notice a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 16px; color: var(--ink); text-underline-offset: 3px; }
+.pay {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 12px;
+  width: 100%; min-height: 56px; padding: 0 24px; border: 0; border-radius: 8px;
+  background: var(--accent); color: var(--on-accent); font-size: 18px; font-weight: 600;
+  transition: transform .12s ease-out, background-color .12s ease-out;
+}
+.pay:active:not([aria-disabled="true"]) { transform: scale(.97); background: var(--accent-press); }
+.pay[aria-disabled="true"] { cursor: progress; }
+.spin {
+  width: 20px; height: 20px; border-radius: 50%;
+  border: 3px solid var(--on-accent); border-right-color: transparent;
+  animation: spin .8s linear infinite;
+}
+.wait { min-height: 24px; margin-top: 8px; text-align: center; }
+@keyframes spin { to { transform: rotate(1turn); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+[inert] { opacity: .6; }
+
+/* Confirmation */
+.done { max-width: 640px; margin: 0 auto; }
+.done-in { padding: 32px 24px; }
+.tick { display: block; width: 56px; height: 56px; margin-bottom: 16px; color: var(--ok); }
+.tick circle { stroke-dasharray: 151; animation: draw .27s ease-out backwards; }
+.tick path { stroke-dasharray: 40; animation: draw2 .2s .27s ease-out backwards; }
+@keyframes draw { from { stroke-dashoffset: 151; } }
+@keyframes draw2 { from { stroke-dashoffset: 40; } }
+.done .lead { margin-top: 8px; font-size: 20px; line-height: 1.4; }
+.facts { display: grid; gap: 16px; margin: 32px 0; }
+.facts dt { font-size: 14px; color: var(--muted); }
+.facts dd { font-weight: 600; overflow-wrap: anywhere; }
+.done .items { padding-top: 24px; border-top: 1px solid var(--line); }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.actions .pay { width: auto; min-height: 48px; font-size: 16px; }
+.actions .btn2 { min-height: 48px; }
+.after { margin: 24px 0; padding: 0 24px; }
+.link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+@media (min-width: 560px) {
+  .facts { grid-template-columns: 1fr 1fr; }
+  .times { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 880px) {
+  html { scroll-padding-top: 32px; }
+  .wrap { padding: 0 32px; }
+  .brand { padding-block: 24px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 352px; gap: 48px; align-items: start; max-width: 1040px; margin: 0 auto; padding: 0 32px; }
+  .layout > .wrap { grid-column: 1; grid-row: 1; margin: 0; padding-inline: 0; }
+  .summary { grid-column: 2; grid-row: 1; top: 32px; margin-top: 24px; }
+  .summary-toggle { display: none; }
+  .summary-title { display: block; margin-bottom: 16px; }
+  .summary-body { display: block; padding: 24px; max-height: none; }
+  .done-in { padding: 48px; }
+  .after { padding: 0 48px; }
+}
+@media (max-width: 879px) { .summary .weave:first-child { display: none; } }
+@media (max-height: 480px) and (max-width: 879px) { .summary { position: static; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; }
+  .spin { animation: pulse 2s ease-in-out infinite !important; animation-duration: 2s !important; }
+  @keyframes pulse { 50% { opacity: .4; } }
+}
+@media print {
+  .actions, .after, .brand { display: none; }
+  .towel { box-shadow: none; }
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="loaf" viewBox="0 0 56 56">
+    <rect width="56" height="56" rx="8" fill="#dfe6f3"/>
+    <ellipse cx="28" cy="29" rx="21" ry="17" fill="#a9682a"/>
+    <ellipse cx="28" cy="27.500" rx="19.500" ry="15" fill="#c98842"/>
+    <path d="M13 31c5-12 18-18 29-13-9 0-21 5-29 13z" fill="#f6e3bf"/>
+    <path d="M21 37c3-3 6-5 9-6M28 39c3-3 6-5 9-6M35 38c2-2 4-3 6-4" stroke="#f6e3bf" stroke-width="2" stroke-linecap="round" fill="none"/>
+  </symbol>
+  <symbol id="buns" viewBox="0 0 56 56">
+    <rect width="56" height="56" rx="8" fill="#dfe6f3"/>
+    <rect x="7" y="7" width="42" height="42" rx="4" fill="#fff" stroke="#21418f" stroke-width="2"/>
+    <g id="b1"><circle cx="18.500" cy="18.500" r="8.500" fill="#d59a55"/><path d="M18.500 18.500c0-2 3-2 3 .5s-6 3.500-6-1 7-5.500 8.500-1" stroke="#7c431b" stroke-width="2" fill="none" stroke-linecap="round"/></g>
+    <use href="#b1" x="19"/><use href="#b1" y="19"/><use href="#b1" x="19" y="19"/>
+  </symbol>
+</svg>
+
+<header class="wrap"><span class="brand">Crumb</span></header>
+
+<div class="layout" id="checkout">
+  <aside class="summary towel" id="summary" aria-label="Your order">
+    <div class="weave"></div>
+    <button class="summary-toggle" id="toggle" type="button" aria-expanded="false" aria-controls="summary-body">
+      Your order
+      <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+      <span class="num" data-total></span>
+    </button>
+    <div class="summary-body" id="summary-body">
+      <h2 class="summary-title">Your order</h2>
+      <ul class="items" data-items></ul>
+      <dl class="totals num">
+        <div><dt>Subtotal</dt><dd data-subtotal></dd></div>
+        <div><dt>Delivery</dt><dd data-delivery></dd></div>
+        <div class="total"><dt>Total</dt><dd data-total></dd></div>
+      </dl>
+      <p class="arrives" id="arrives" hidden><span class="muted">Arrives</span><b></b></p>
+    </div>
+    <div class="weave"></div>
+  </aside>
+
+  <main class="wrap">
+    <h1>Checkout</h1>
+    <noscript><p>Checkout needs JavaScript. Turn it on and reload this page.</p></noscript>
+    <form id="form" class="sheet" novalidate>
+      <section class="group" aria-labelledby="h-contact">
+        <h2 id="h-contact">Contact</h2>
+        <div class="field wide">
+          <label for="name">Full name</label>
+          <input id="name" name="name" autocomplete="name" required aria-describedby="name-msg">
+          <p class="msg" id="name-msg"></p>
+        </div>
+        <div class="field wide">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" required aria-describedby="email-msg">
+          <p class="msg" id="email-msg">For your receipt</p>
+        </div>
+        <div class="field wide">
+          <label for="phone">Phone</label>
+          <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required aria-describedby="phone-msg">
+          <p class="msg" id="phone-msg">In case the driver can’t find you</p>
+        </div>
+      </section>
+
+      <section class="group" aria-labelledby="h-address">
+        <h2 id="h-address">Delivery address</h2>
+        <div class="field wide">
+          <label for="street">Street address</label>
+          <input id="street" name="street" autocomplete="address-line1" required aria-describedby="street-msg">
+          <p class="msg" id="street-msg"></p>
+        </div>
+        <div class="field wide">
+          <label for="unit">Apartment or buzzer <span class="opt">(optional)</span></label>
+          <input id="unit" name="unit" autocomplete="address-line2" aria-describedby="unit-msg">
+          <p class="msg" id="unit-msg"></p>
+        </div>
+        <div class="field">
+          <label for="city">City</label>
+          <input id="city" name="city" autocomplete="address-level2" required aria-describedby="city-msg">
+          <p class="msg" id="city-msg"></p>
+        </div>
+        <div class="field">
+          <label for="postal">Postal code</label>
+          <input id="postal" name="postal" autocomplete="postal-code" autocapitalize="characters" spellcheck="false" required aria-describedby="postal-msg">
+          <p class="msg" id="postal-msg"></p>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-slot">
+        <h2 id="h-slot" style="margin-bottom:16px">Delivery time</h2>
+        <fieldset>
+          <legend class="legend">Day</legend>
+          <div class="days" id="days"></div>
+        </fieldset>
+        <fieldset id="time-set" aria-describedby="time-msg">
+          <legend class="legend">Time</legend>
+          <div class="times" id="times"></div>
+        </fieldset>
+        <p class="msg" id="time-msg"></p>
+      </section>
+
+      <section class="group" aria-labelledby="h-pay">
+        <h2 id="h-pay">Card payment</h2>
+        <div class="demo wide">
+          <p><b>This is a demo.</b> Nothing is charged, so don’t use a real card. Fill in a test card:</p>
+          <div>
+            <button class="btn2" type="button" data-card="4242424242424242">Approved</button>
+            <button class="btn2" type="button" data-card="4000000000000002">Declined</button>
+            <button class="btn2" type="button" data-card="4000000000000119">Lost connection</button>
+          </div>
+        </div>
+        <div class="field wide">
+          <label for="card">Card number</label>
+          <div class="box">
+            <input class="num" id="card" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" required aria-describedby="card-msg">
+            <span class="card-brand" id="brand"></span>
+          </div>
+          <p class="msg" id="card-msg"></p>
+        </div>
+        <div class="field">
+          <label for="expiry">Expiry date</label>
+          <input class="num" id="expiry" inputmode="numeric" autocomplete="cc-exp" placeholder="MM / YY" required aria-describedby="expiry-msg">
+          <p class="msg" id="expiry-msg"></p>
+        </div>
+        <div class="field">
+          <label for="cvc">Security code</label>
+          <input class="num" id="cvc" inputmode="numeric" autocomplete="cc-csc" required aria-describedby="cvc-msg">
+          <p class="msg" id="cvc-msg">3 digits on the back</p>
+        </div>
+      </section>
+
+      <div>
+        <div id="notice" role="alert"></div>
+        <button class="pay" id="pay" type="submit"><span id="pay-label"></span></button>
+        <p class="wait muted" id="wait" role="status"></p>
+      </div>
+    </form>
+  </main>
+</div>
+
+<main class="wrap" id="confirmation" hidden></main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const money = cents => '$' + (cents / 100).toFixed(2);
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+  /* ---------- Order ---------- */
+  const BASKET = [
+    { name: 'Sourdough loaf', qty: 2, price: 700, art: 'loaf' },
+    { name: 'Box of cinnamon buns', qty: 1, price: 1400, art: 'buns' }
+  ];
+  const DELIVERY = 400;
+  const SUBTOTAL = BASKET.reduce((sum, i) => sum + i.qty * i.price, 0);
+  const TOTAL = SUBTOTAL + DELIVERY;
+
+  const itemsHTML = BASKET.map(i => `<li>
+      <svg aria-hidden="true"><use href="#${i.art}"/></svg>
+      <div><b>${i.name}</b><small>${i.qty > 1 ? `${i.qty} × ${money(i.price)}` : 'Qty 1'}</small></div>
+      <span class="num">${money(i.qty * i.price)}</span></li>`).join('');
+  const fill = (attr, html) => document.querySelectorAll(`[${attr}]`).forEach(el => { el.innerHTML = html; });
+  fill('data-items', itemsHTML);
+  fill('data-subtotal', money(SUBTOTAL));
+  fill('data-delivery', money(DELIVERY));
+  fill('data-total', money(TOTAL));
+
+  $('toggle').addEventListener('click', () => {
+    const open = $('summary').classList.toggle('open');
+    $('toggle').setAttribute('aria-expanded', open);
+  });
+
+  /* ---------- Saved for this tab only. Card details are never stored. ---------- */
+  const store = {
+    get(k) { try { return JSON.parse(sessionStorage.getItem('crumb.' + k)); } catch { return null; } },
+    set(k, v) { try { sessionStorage.setItem('crumb.' + k, JSON.stringify(v)); } catch { /* storage blocked: carry on */ } },
+    clear() { try { ['draft', 'order'].forEach(k => sessionStorage.removeItem('crumb.' + k)); } catch { /* same */ } }
+  };
+
+  /* ---------- Delivery slots: the next three days ---------- */
+  const WINDOWS = [
+    { id: 'a', label: '7–9 am', from: 7, to: 9 },
+    { id: 'b', label: '9–11 am', from: 9, to: 11 },
+    { id: 'c', label: '11 am–1 pm', from: 11, to: 13 },
+    { id: 'd', label: '4–6 pm', from: 16, to: 18 }
+  ];
+  const FULL = [['a'], ['c'], []]; // sample availability, by day
+  const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  let days = [];
+  const slot = { day: null, time: null };
+
+  function buildDays() {
+    const now = new Date();
+    days = [1, 2, 3].map((n, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+      const date = `${d.getDate()} ${MO[d.getMonth()]}`;
+      return { id: iso(d), top: n === 1 ? 'Tomorrow' : WD[d.getDay()], sub: n === 1 ? `${WD[d.getDay()]} ${date}` : date,
+               full: `${WD[d.getDay()]} ${date}`, taken: FULL[i] };
+    });
+    if (!days.some(d => d.id === slot.day)) slot.day = days[0].id;
+    $('days').innerHTML = days.map(d => `<label class="pick"><input type="radio" name="day" value="${d.id}" ${d.id === slot.day ? 'checked' : ''}>
+      <span><b>${d.top}</b><small>${d.sub}</small></span></label>`).join('');
+    buildTimes();
+  }
+  const currentDay = () => days.find(d => d.id === slot.day);
+  const slotText = () => `${currentDay().full}, ${WINDOWS.find(w => w.id === slot.time).label}`;
+
+  // Returns true when the day change cost the shopper their chosen time.
+  function buildTimes() {
+    const { taken } = currentDay();
+    const lost = slot.time && taken.includes(slot.time);
+    if (lost) slot.time = null;
+    $('times').innerHTML = WINDOWS.map(w => {
+      const off = taken.includes(w.id);
+      return `<label class="pick"><input type="radio" name="time" value="${w.id}" ${off ? 'disabled' : ''} ${w.id === slot.time ? 'checked' : ''}>
+        <span><b>${w.label}</b>${off ? '<small>Full</small>' : ''}</span></label>`;
+    }).join('');
+    showArrival();
+    return lost;
+  }
+  function showArrival() {
+    $('arrives').hidden = !slot.time;
+    if (slot.time) $('arrives').lastElementChild.textContent = slotText();
+  }
+  $('days').addEventListener('change', e => {
+    slot.day = e.target.value;
+    if (buildTimes()) setError('time', 'That time is full on this day. Pick another.');
+    saveDraft();
+  });
+  $('times').addEventListener('change', e => {
+    slot.time = e.target.value;
+    setError('time', '');
+    showArrival();
+    saveDraft();
+  });
+
+  /* ---------- Card formatting ---------- */
+  const digits = s => s.replace(/\D/g, '');
+  const cardType = n =>
+    /^3[47]/.test(n) ? { name: 'Amex', len: [15], cvc: 4, groups: [4, 6, 5] } :
+    /^4/.test(n) ? { name: 'Visa', len: [13, 16, 19], cvc: 3 } :
+    /^(5[1-5]|2(22[1-9]|2[3-9]|[3-6]|7[01]|720))/.test(n) ? { name: 'Mastercard', len: [16], cvc: 3 } :
+    /^(6011|65|64[4-9])/.test(n) ? { name: 'Discover', len: [16, 19], cvc: 3 } :
+    { name: '', len: [13, 14, 15, 16, 17, 18, 19], cvc: 3 };
+  const luhn = n => [...n].reverse().reduce((sum, c, i) => {
+    let d = +c;
+    if (i % 2) { d *= 2; if (d > 9) d -= 9; }
+    return sum + d;
+  }, 0) % 10 === 0;
+
+  function formatCard() {
+    const el = $('card');
+    const before = digits(el.value.slice(0, el.selectionStart)).length;
+    const type = cardType(digits(el.value));
+    const n = digits(el.value).slice(0, Math.max(...type.len));
+    const out = [];
+    for (let i = 0, g = 0; i < n.length; g++) {
+      const size = (type.groups && type.groups[g]) || 4;
+      out.push(n.slice(i, i + size));
+      i += size;
+    }
+    el.value = out.join(' ');
+    let pos = 0;
+    for (let seen = 0; seen < before && pos < el.value.length; pos++) if (el.value[pos] !== ' ') seen++;
+    if (document.activeElement === el) el.setSelectionRange(pos, pos);
+    $('brand').textContent = type.name;
+    FIELDS.cvc.hint = type.cvc === 4 ? '4 digits on the front' : '3 digits on the back';
+    if (!FIELDS.cvc.error) paintMessage('cvc');
+  }
+  function formatExpiry(e) {
+    const el = $('expiry');
+    const erasing = e && /^delete/.test(e.inputType || '');
+    if (erasing || el.selectionStart < el.value.length) return; // leave mid-text edits alone
+    let v = el.value;
+    if (/^\s*\d\s*\/$/.test(v)) v = '0' + v.trim();
+    let d = digits(v);
+    if (/^[2-9]/.test(d)) d = '0' + d;
+    d = d.slice(0, d.slice(2, 4) === '20' ? 6 : 4); // also accept MM / 20YY
+    el.value = d.length > 2 ? `${d.slice(0, 2)} / ${d.slice(2)}` : d + (v.includes('/') && d.length === 2 ? ' / ' : '');
+  }
+  function parseExpiry(v) {
+    const m = v.match(/^\s*(\d{1,2})\s*[\/\-. ]?\s*(\d{4}|\d{2})\s*$/);
+    return m && { m: +m[1], y: 2000 + (+m[2] % 100) };
+  }
+
+  /* ---------- Validation: on blur first, live once a field has failed ---------- */
+  const need = msg => v => v.trim() ? '' : msg;
+  const FIELDS = {
+    name: { label: 'Full name', check: need('Enter your name') },
+    email: { label: 'Email', hint: 'For your receipt', check: v => !v.trim() ? 'Enter your email' :
+      /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Enter a full email, like sam@example.com' },
+    phone: { label: 'Phone', hint: 'In case the driver can’t find you', check: v => !v.trim() ? 'Enter your phone number' :
+      digits(v).length >= 7 && digits(v).length <= 15 ? '' : 'Check the number, it should have 7 to 15 digits' },
+    street: { label: 'Street address', check: need('Enter your street address') },
+    city: { label: 'City', check: need('Enter your city') },
+    postal: { label: 'Postal code', check: v => !v.trim() ? 'Enter a postal code' : v.trim().length < 3 ? 'Enter the full postal code' : '' },
+    time: { label: 'Delivery time', check: () => slot.time ? '' : 'Pick a delivery time' },
+    card: { label: 'Card number', check: v => {
+      const n = digits(v), t = cardType(n);
+      return !n ? 'Enter your card number' : !t.len.includes(n.length) ? 'The card number is too short' :
+        luhn(n) ? '' : 'Check the card number, a digit looks wrong';
+    } },
+    expiry: { label: 'Expiry date', check: v => {
+      if (!v.trim()) return 'Enter the expiry date';
+      const x = parseExpiry(v), now = new Date();
+      if (!x || x.m < 1 || x.m > 12) return 'Use month and year, like 04 / 29';
+      return x.y * 12 + x.m < now.getFullYear() * 12 + now.getMonth() + 1 ? 'This card has expired' : '';
+    } },
+    cvc: { label: 'Security code', hint: '3 digits on the back', check: v => {
+      const len = cardType(digits($('card').value)).cvc;
+      return !v ? 'Enter the code' : v.length === len ? '' : `Enter all ${len} digits`;
+    } }
+  };
+  const valueOf = id => id === 'time' ? '' : $(id).value;
+
+  function paintMessage(id) {
+    const f = FIELDS[id], msg = $(id + '-msg'), text = f.error || f.hint || '';
+    if (msg.textContent !== text) msg.textContent = text;
+    msg.classList.toggle('bad', !!f.error);
+  }
+  function setError(id, error) {
+    FIELDS[id].error = error;
+    paintMessage(id);
+    if (id === 'time') document.querySelectorAll('#times input').forEach(i => error ? i.setAttribute('aria-invalid', 'true') : i.removeAttribute('aria-invalid'));
+    else if (error) $(id).setAttribute('aria-invalid', 'true');
+    else $(id).removeAttribute('aria-invalid');
+    if (noticeKind === 'fix') showFixList();
+  }
+  const validate = id => { setError(id, FIELDS[id].check(valueOf(id))); return !FIELDS[id].error; };
+
+  Object.keys(FIELDS).filter(id => id !== 'time').forEach(id => {
+    const el = $(id);
+    el.addEventListener('input', e => {
+      if (id === 'card') formatCard();
+      if (id === 'expiry') formatExpiry(e);
+      if (id === 'cvc') el.value = digits(el.value).slice(0, 4);
+      if (FIELDS[id].error) validate(id);
+      if (id === 'card' && FIELDS.cvc.error) validate('cvc');
+      if (['card', 'expiry', 'cvc'].includes(id) && noticeKind === 'payment') clearNotice();
+    });
+    el.addEventListener('blur', () => {
+      if (id === 'expiry') {
+        const x = parseExpiry(el.value);
+        if (x) el.value = `${pad(x.m)} / ${pad(x.y % 100)}`;
+      }
+      if (el.value.trim() && state === 'idle') validate(id);
+    });
+  });
+
+  const DRAFT = ['name', 'email', 'phone', 'street', 'unit', 'city', 'postal'];
+  function saveDraft() {
+    store.set('draft', { ...Object.fromEntries(DRAFT.map(id => [id, $(id).value])), slot });
+  }
+  DRAFT.forEach(id => $(id).addEventListener('input', saveDraft));
+
+  /* ---------- Notice above the pay button ---------- */
+  let noticeKind = '';
+  function clearNotice() { noticeKind = ''; $('notice').replaceChildren(); }
+  function showPaymentProblem(title, text, action) {
+    noticeKind = 'payment';
+    $('notice').innerHTML = `<div class="notice"><b>${title}</b><p>${text}</p>${action ? `<button class="btn2" type="button" id="other-card">${action}</button>` : ''}</div>`;
+    if (action) $('other-card').addEventListener('click', () => {
+      ['card', 'expiry', 'cvc'].forEach(id => { $(id).value = ''; setError(id, ''); });
+      formatCard();
+      clearNotice();
+      $('card').focus();
+    });
+    $('pay').scrollIntoView({ block: 'nearest' });
+    $('notice').scrollIntoView({ block: 'nearest' });
+  }
+  function showFixList() {
+    const bad = Object.keys(FIELDS).filter(id => FIELDS[id].error);
+    if (!bad.length) return clearNotice();
+    const html = `<b>Fix ${bad.length === 1 ? 'this' : `these ${bad.length}`} to pay</b>` +
+      bad.map(id => `<a href="#${id}" data-go="${id}">${FIELDS[id].label}</a>`).join('');
+    let box = $('notice').querySelector('.fix');
+    if (!box) { $('notice').innerHTML = '<div class="notice fix"></div>'; box = $('notice').firstChild; }
+    if (box.innerHTML !== html) box.innerHTML = html;
+    noticeKind = 'fix';
+  }
+  const goTo = id => (id === 'time' ? document.querySelector('#times input:not(:disabled)') : $(id)).focus();
+  $('notice').addEventListener('click', e => {
+    const id = e.target.dataset.go;
+    if (id) { e.preventDefault(); goTo(id); }
+  });
+
+  /* ---------- Simulated payment. No network, no real service. ---------- */
+  function simulatePayment(number) {
+    const lost = number === '4000000000000119';
+    return new Promise((resolve, reject) => setTimeout(() => {
+      if (lost) reject(new Error('network'));
+      else resolve({ approved: number !== '4000000000000002' });
+    }, lost ? 5000 : 2200));
+  }
+
+  /* idle -> pending -> success | idle with a notice */
+  let state = 'idle';
+  let slowTimer;
+  const sections = document.querySelectorAll('#form > section');
+  function setState(next) {
+    state = next;
+    const busy = next === 'pending';
+    sections.forEach(s => { s.inert = busy; });
+    $('pay').setAttribute('aria-disabled', busy);
+    $('pay').innerHTML = busy ? `<span class="spin" aria-hidden="true"></span><span>Paying ${money(TOTAL)}</span>` : `<span>Pay ${money(TOTAL)}</span>`;
+    clearTimeout(slowTimer);
+    $('wait').textContent = busy ? 'Checking with your bank' : '';
+    if (busy) slowTimer = setTimeout(() => { $('wait').textContent = 'Still waiting for your bank. Keep this page open.'; }, 3000);
+  }
+  window.addEventListener('beforeunload', e => { if (state === 'pending') e.preventDefault(); });
+  window.addEventListener('online', () => { if (noticeKind === 'payment' && $('notice').querySelector('.offline')) clearNotice(); });
+
+  $('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (state !== 'idle') return; // one intent, one payment
+    clearNotice();
+
+    // The page may have been open past midnight.
+    if (slot.day <= iso(new Date())) { slot.time = null; buildDays(); }
+
+    const bad = Object.keys(FIELDS).filter(id => !validate(id));
+    if (bad.length) { showFixList(); goTo(bad[0]); return; }
+    if (!navigator.onLine) {
+      showPaymentProblem('You’re offline', '<span class="offline">Nothing was charged and your details are still here. Reconnect, then pay again.</span>');
+      return;
+    }
+
+    const number = digits($('card').value);
+    $('pay').focus({ preventScroll: true });
+    setState('pending');
+    try {
+      const result = await simulatePayment(number);
+      setState('idle');
+      if (!result.approved) {
+        showPaymentProblem('Your bank declined this card', 'Nothing was charged. Try another card, or ask your bank why.', 'Use another card');
+        return;
+      }
+      const v = id => $(id).value.trim();
+      const w = WINDOWS.find(x => x.id === slot.time);
+      const order = {
+        ref: 'CR-' + (1000 + Math.floor(Math.random() * 9000)),
+        name: v('name'), email: v('email'), phone: v('phone'),
+        address: [v('street'), v('unit'), `${v('city')} ${v('postal')}`].filter(Boolean),
+        when: slotText(), day: slot.day, from: w.from, to: w.to,
+        paidWith: `${cardType(number).name || 'Card'} ending ${number.slice(-4)}`
+      };
+      state = 'success';
+      ['card', 'expiry', 'cvc'].forEach(id => { $(id).value = ''; });
+      store.clear();
+      store.set('order', order);
+      showConfirmation(order);
+    } catch {
+      setState('idle');
+      showPaymentProblem('We couldn’t reach your bank', 'Nothing was charged and your details are still here. Check your connection, then pay again.');
+    }
+  });
+
+  /* Test cards */
+  document.querySelectorAll('[data-card]').forEach(b => b.addEventListener('click', () => {
+    $('card').value = b.dataset.card;
+    formatCard();
+    $('expiry').value = '12 / ' + pad((new Date().getFullYear() + 2) % 100);
+    $('cvc').value = '123';
+    ['card', 'expiry', 'cvc'].forEach(validate);
+    if (noticeKind === 'payment') clearNotice();
+  }));
+
+  /* ---------- Confirmation ---------- */
+  function showConfirmation(o) {
+    document.title = `Order ${o.ref} confirmed – Crumb`;
+    $('checkout').hidden = true;
+    const page = $('confirmation');
+    page.hidden = false;
+    page.innerHTML = `<div class="done"><div class="towel"><div class="weave"></div><div class="done-in">
+      <svg class="tick" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="28" cy="28" r="24"/><path d="m18 29 7 7 14-15"/></svg>
+      <h1 tabindex="-1">Your order is confirmed</h1>
+      <p class="lead">Arriving <b>${esc(o.when)}</b></p>
+      <dl class="facts">
+        <div><dt>Order number</dt><dd>${esc(o.ref)}</dd></div>
+        <div><dt>Paid</dt><dd class="num">${money(TOTAL)}, ${esc(o.paidWith)}</dd></div>
+        <div><dt>Delivering to</dt><dd>${[o.name, ...o.address].map(esc).join('<br>')}</dd></div>
+        <div><dt>Contact</dt><dd>${esc(o.email)}<br>${esc(o.phone)}</dd></div>
+      </dl>
+      <ul class="items">${itemsHTML}</ul>
+      <dl class="totals num">
+        <div><dt>Delivery</dt><dd>${money(DELIVERY)}</dd></div>
+        <div class="total"><dt>Total</dt><dd>${money(TOTAL)}</dd></div>
+      </dl>
+      <div class="actions"><button class="pay" type="button" id="cal">Add to calendar</button><button class="btn2" type="button" id="print">Print receipt</button></div>
+      </div><div class="weave"></div></div>
+      <div class="after"><p class="muted">This was a demo: nothing was charged, emailed or baked.</p>
+      <button class="link" type="button" id="again">Start a new order</button></div></div>`;
+    window.scrollTo(0, 0);
+    page.querySelector('h1').focus({ preventScroll: true });
+    $('print').addEventListener('click', () => window.print());
+    $('again').addEventListener('click', () => { store.clear(); location.reload(); });
+    $('cal').addEventListener('click', () => downloadCalendar(o));
+  }
+  function downloadCalendar(o) {
+    const at = h => `${o.day.replace(/-/g, '')}T${pad(h)}0000`;
+    const text = s => s.replace(/[\\;,]/g, '\\$&');
+    const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Crumb//Checkout//EN', 'BEGIN:VEVENT',
+      `UID:${o.ref}-${o.day}@crumb.invalid`, `DTSTAMP:${stamp}`, `DTSTART:${at(o.from)}`, `DTEND:${at(o.to)}`,
+      `SUMMARY:Crumb delivery ${o.ref}`, `LOCATION:${text(o.address.join(', '))}`, 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+    a.download = `crumb-${o.ref}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  /* ---------- Start ---------- */
+  const draft = store.get('draft');
+  if (draft) {
+    DRAFT.forEach(id => { $(id).value = draft[id] || ''; });
+    Object.assign(slot, draft.slot);
+    if (slot.day <= iso(new Date())) slot.time = null;
+  }
+  buildDays();
+  setState('idle');
+  const placed = store.get('order');
+  if (placed) showConfirmation(placed); // a refresh must not look like the order vanished
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,724 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Invoices · Ledgerly</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23642a5c'/%3E%3Cpath d='M5.5 4v8h5.5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root {
+  --page: #f6f4f7;
+  --surface: #ffffff;
+  --hover: #faf8fb;
+  --picked: #f6edf5;
+  --ink: #241a28;
+  --muted: #685e6d;
+  --line: #e4dfe7;
+  --control-line: #8f8495;
+  --accent: #642a5c;
+  --on-accent: #ffffff;
+  --skeleton: #e9e4ec;
+  --overdue: #a51d2d;  --overdue-bg: #fce8e9;  --overdue-bar: #c93a48;
+  --due: #7a4f00;      --due-bg: #fbefd3;      --due-bar: #e0a42e;
+  --paid: #17653f;     --paid-bg: #e1f2e8;
+  --draft: #5b5360;    --draft-bg: #edeaef;
+  --bar: #35203a;      --on-bar: #ffffff;      --bar-line: #75607a;
+  --shadow: 0 6px 24px rgb(36 26 40 / .18);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #17131a;
+    --surface: #201b24;
+    --hover: #27212b;
+    --picked: #35263a;
+    --ink: #f0ebf2;
+    --muted: #b0a5b6;
+    --line: #3a3240;
+    --control-line: #83778a;
+    --accent: #dfa3d5;
+    --on-accent: #2b1228;
+    --skeleton: #352d3a;
+    --overdue: #ffa3a9;  --overdue-bg: #4c2027;  --overdue-bar: #e5626e;
+    --due: #f3c66b;      --due-bg: #43320f;      --due-bar: #d99e2c;
+    --paid: #8bd8ae;     --paid-bg: #173c29;
+    --draft: #c9c0ce;    --draft-bg: #39323e;
+    --bar: #4a3350;      --bar-line: #8a7290;
+    --shadow: 0 6px 24px rgb(0 0 0 / .5);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.num { font-variant-numeric: tabular-nums; }
+
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); }
+.brand { padding-block: 18px; font-weight: 700; color: var(--accent); }
+main { padding-bottom: calc(40px + var(--dock, 0px)); }
+h1 { margin: 10px 0 20px; font-size: 30px; line-height: 1.2; letter-spacing: -.02em; }
+h1:focus { outline: none; }
+
+/* Totals */
+.totals { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1fr); margin: 0 0 28px; }
+.total + .total { border-left: 1px solid var(--line); padding-left: 28px; }
+.total:first-child { padding-right: 36px; }
+.total h2 { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
+.figure { margin: 2px 0 0; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
+.total:first-child .figure { font-size: 38px; line-height: 1.2; letter-spacing: -.025em; }
+.total .note { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+.split { display: flex; gap: 2px; height: 8px; margin: 12px 0 10px; border-radius: 4px; overflow: hidden; background: var(--skeleton); }
+.split span { flex: 0 1 0; min-width: 0; transition: flex-grow .25s ease-out; }
+.split .o, .key.o::before { background: var(--overdue-bar); }
+.split .d, .key.d::before { background: var(--due-bar); }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: 14px; }
+.key::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; }
+
+/* Controls */
+#controls { display: flex; gap: 12px; align-items: stretch; margin: 0; padding: 0; border: 0; min-width: 0; }
+.search { position: relative; flex: 1 1 260px; min-width: 0; }
+.search svg { position: absolute; left: 13px; top: 50%; translate: 0 -50%; color: var(--muted); pointer-events: none; }
+.search input {
+  width: 100%; height: 44px; padding: 0 12px 0 39px;
+  border: 1px solid var(--control-line); border-radius: 8px; background: var(--surface);
+}
+.search input::placeholder { color: var(--muted); opacity: 1; }
+.filter { display: flex; margin: 0; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); min-width: 0; }
+.filter label { position: relative; display: flex; }
+.filter input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.filter span { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 13px; border-radius: 6px; width: 100%; }
+.filter b { font-weight: 400; color: var(--muted); }
+.filter label:hover span { background: var(--hover); }
+.filter input:checked + span { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.filter input:checked + span b { color: inherit; }
+.filter input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+#controls:disabled { opacity: .6; }
+#controls:disabled * { cursor: default; }
+
+.result { margin: 14px 0 10px; color: var(--muted); font-size: 14px; min-height: 20px; }
+
+/* Table */
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; }
+th { position: sticky; top: 0; z-index: 1; background: var(--surface); text-align: left; font-weight: 500; font-size: 14px; border-bottom: 1px solid var(--line); padding: 0; white-space: nowrap; }
+th:first-child { border-top-left-radius: 10px; }
+th:last-child { border-top-right-radius: 10px; }
+th button { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--muted); font-weight: 500; border-radius: 6px; }
+th button:hover, th[aria-sort] button { color: var(--ink); }
+th button:focus-visible { outline-offset: -3px; }
+th svg { opacity: 0; }
+th button:hover svg { opacity: .45; }
+th[aria-sort] svg { opacity: 1; }
+th[aria-sort="descending"] svg { rotate: 180deg; }
+.c-amount { text-align: right; }
+th.c-amount button { flex-direction: row-reverse; }
+td { padding: 0 12px; height: 54px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: var(--hover); }
+tbody tr.picked td { background: var(--picked); }
+tbody tr:last-child td:first-child { border-bottom-left-radius: 10px; }
+tbody tr:last-child td:last-child { border-bottom-right-radius: 10px; }
+.c-pick { width: 48px; }
+.c-pick, td.c-del { padding: 0 2px; }
+th.c-pick { padding: 0 2px; }
+td.c-client { white-space: normal; overflow-wrap: anywhere; font-weight: 600; width: 32%; }
+td.c-amount { font-weight: 600; }
+.c-del { width: 52px; }
+.unset { color: var(--muted); }
+.lbl { display: none; }
+.pick { display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; }
+input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.pill { display: inline-block; padding: 2px 9px; border-radius: 5px; font-size: 14px; font-weight: 500; }
+.pill.overdue { color: var(--overdue); background: var(--overdue-bg); }
+.pill.due { color: var(--due); background: var(--due-bg); }
+.pill.paid { color: var(--paid); background: var(--paid-bg); }
+.pill.draft { color: var(--draft); background: var(--draft-bg); }
+.when { margin-left: 6px; font-size: 14px; color: var(--muted); }
+.icon { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+.icon:hover { color: var(--overdue); background: var(--overdue-bg); }
+.icon:focus-visible { outline-offset: -3px; }
+
+.cardbar { display: none; }
+
+.sk { display: inline-block; height: 13px; border-radius: 4px; background: var(--skeleton); vertical-align: middle; animation: pulse 1.4s ease-in-out infinite alternate; }
+@keyframes pulse { to { opacity: .5; } }
+
+/* Messages */
+.msg { padding: 56px 24px 60px; text-align: center; }
+.msg h2 { margin: 0 0 6px; font-size: 19px; }
+.msg p { margin: 0 auto 20px; max-width: 44ch; color: var(--muted); }
+.btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.btn:hover { filter: brightness(1.12); }
+
+/* Selection bar and undo notice */
+#dock {
+  position: fixed; z-index: 5; left: 0; right: 0; bottom: 0; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 0 12px max(16px, env(safe-area-inset-bottom));
+}
+#dock > div > * { pointer-events: auto; }
+.bar { display: flex; align-items: center; gap: 8px 20px; max-width: 100%; padding: 8px 8px 8px 18px; border-radius: 10px; background: var(--bar); color: var(--on-bar); box-shadow: var(--shadow); animation: rise .18s ease-out; }
+@keyframes rise { from { opacity: 0; translate: 0 8px; } }
+.bar p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.bar small { font-size: 14px; opacity: .85; }
+.acts { display: flex; gap: 6px; }
+.bar button { min-height: 44px; padding: 0 14px; border: 1px solid var(--bar-line); border-radius: 7px; background: none; color: inherit; font-weight: 500; white-space: nowrap; }
+.bar button:hover:not(:disabled) { background: rgb(255 255 255 / .12); }
+.bar button:disabled { opacity: .55; cursor: not-allowed; }
+.bar button.quiet { border-color: transparent; }
+.bar :focus-visible { outline-color: #fff; outline-offset: -4px; }
+
+/* Phones and small tablets: each row becomes a compact card */
+@media (max-width: 1000px) {
+  #controls { flex-direction: column; }
+  .search { flex: none; }
+  .filter label { flex: 1 1 0; min-width: 0; }
+  thead { display: none; }
+  table, tbody { display: block; }
+  .cardbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 12px 4px 2px; border-bottom: 1px solid var(--line); }
+  .cardbar label.all { display: flex; align-items: center; min-height: 44px; padding-right: 8px; cursor: pointer; white-space: nowrap; }
+  .cardbar .all input { margin: 0 13px; }
+  .cardbar select { height: 44px; min-width: 0; max-width: 100%; padding: 0 6px; border: 0; border-radius: 6px; background: var(--surface); text-overflow: ellipsis; }
+  tbody tr {
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 32px; align-items: center;
+    grid-template-areas: "pick client amount amount" "pick number status status" ". issued issued del" ". due due del";
+    padding: 12px 14px 10px 2px; row-gap: 2px; column-gap: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  tbody tr:last-child { border-bottom: 0; border-radius: 0 0 10px 10px; }
+  tbody tr.picked { background: var(--picked); }
+  tbody td { display: block; height: auto; padding: 0; border: 0; }
+  tbody tr:hover td, tbody tr.picked td { background: none; }
+  td.c-pick { grid-area: pick; align-self: start; margin-top: -10px; padding: 0; }
+  td.c-client { grid-area: client; width: auto; padding-right: 12px; }
+  td.c-amount { grid-area: amount; align-self: start; }
+  td.c-number { grid-area: number; color: var(--muted); }
+  td.c-status { grid-area: status; text-align: right; }
+  td.c-issued, td.c-due { font-size: 14px; }
+  td.c-issued { grid-area: issued; }
+  td.c-due { grid-area: due; }
+  td.c-del { grid-area: del; justify-self: end; width: 44px; margin: -2px -12px -2px 0; padding: 0; }
+  .lbl { display: inline-block; width: 52px; color: var(--muted); }
+}
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .wrap { padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
+  .brand { padding-block: 14px; }
+  h1 { font-size: 26px; margin: 4px 0 14px; }
+  .totals { grid-template-columns: 1fr 1fr; row-gap: 18px; margin-bottom: 24px; }
+  .total:first-child { grid-column: 1 / -1; padding: 0; }
+  .total:first-child .figure { font-size: 34px; }
+  .total:nth-child(2) { border: 0; padding: 0; }
+  .total + .total + .total { padding-left: 18px; }
+  .figure { font-size: 19px; }
+  .filter span { flex-direction: column; gap: 0; min-height: 46px; padding: 0 2px; font-size: 14px; line-height: 1.25; }
+  #dock > div { width: 100%; }
+  .bar { justify-content: space-between; font-size: 15px; }
+  #pickbar { flex-direction: column; align-items: stretch; padding: 12px; }
+  .bar .acts button { flex: 1 1 auto; padding: 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header class="wrap brand">Ledgerly</header>
+
+<main class="wrap">
+  <h1 id="title" tabindex="-1">Invoices</h1>
+
+  <section class="totals" id="totals" aria-label="Totals for all invoices">
+    <div class="total">
+      <h2>Outstanding</h2>
+      <p class="figure num" id="t-out"></p>
+      <div class="split" aria-hidden="true"><span class="o" id="b-over"></span><span class="d" id="b-due"></span></div>
+      <div class="keys num"><span class="key o" id="k-over"></span><span class="key d" id="k-due"></span></div>
+    </div>
+    <div class="total">
+      <h2>Paid</h2>
+      <p class="figure num" id="t-paid"></p>
+      <p class="note" id="n-paid"></p>
+    </div>
+    <div class="total">
+      <h2>Drafts</h2>
+      <p class="figure num" id="t-draft"></p>
+      <p class="note" id="n-draft"></p>
+    </div>
+  </section>
+
+  <fieldset id="controls">
+    <legend class="sr">Find invoices</legend>
+    <div class="search">
+      <svg width="17" height="17" viewBox="0 0 17 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5"/><path d="m11 11 4 4"/></svg>
+      <input type="search" id="q" placeholder="Search client or invoice number" aria-label="Search client or invoice number" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="filter" id="filter" role="radiogroup" aria-label="Filter by status"></div>
+  </fieldset>
+
+  <p class="result num" id="result" role="status"></p>
+
+  <div class="panel" id="panel">
+    <div id="list">
+      <div class="cardbar">
+        <label class="all"><input type="checkbox" data-all> Select all</label>
+        <select id="sort" aria-label="Sort invoices"></select>
+      </div>
+      <!-- Roles are explicit because the phone layout changes display, which can drop table semantics. -->
+      <table role="table" aria-label="Invoices">
+        <thead role="rowgroup"><tr role="row" id="head"></tr></thead>
+        <tbody role="rowgroup" id="rows"></tbody>
+      </table>
+    </div>
+    <div class="msg" id="msg" hidden>
+      <h2 id="msg-title"></h2>
+      <p id="msg-text"></p>
+      <button class="btn" type="button" id="msg-btn"></button>
+    </div>
+  </div>
+</main>
+
+<div id="dock">
+  <div role="status" id="notice"></div>
+  <div role="region" aria-label="Selected invoices"><div class="bar" id="pickbar" hidden>
+    <p class="num" id="pick-text" aria-live="polite"></p>
+    <div class="acts">
+      <button type="button" id="mark">Mark as paid</button>
+      <button type="button" id="export">Export CSV</button>
+      <button type="button" class="quiet" id="clear">Clear</button>
+    </div>
+  </div></div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Sample data and simulated request ---------- */
+
+const now = new Date();
+const day = offset => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset);
+const TODAY = day(0);
+
+// client, issued (days from today), payment terms in days, amount in cents, state.
+// Due and overdue are worked out from the due date, so the sample never goes stale.
+const SAMPLE = [
+  ['Northlight Studio',               null, null,  185000, 'draft'],
+  ['Pereira & Daughters Bakery',      null, null,   42000, 'draft'],
+  ['Halden Moss Architects',             0,   30,  640000, 'draft'],
+  ['Brightwater Community Trust',       -2,   30,  312500, 'sent'],
+  ['Okafor Legal',                      -4,   14,   96000, 'sent'],
+  ['Tidepool Swim School',              -7,    7,   58050, 'sent'],
+  ['Café Lumière',                     -10,   14,   73500, 'sent'],
+  ['Northlight Studio',                -12,   30,  240000, 'paid'],
+  ['Vantage Cycling Co.',              -15,   30,  418000, 'sent'],
+  ['Juniper Veterinary Clinic',        -19,   14,  127500, 'sent'],
+  ['Halden Moss Architects',           -23,   30, 1285000, 'sent'],
+  ['Mirela Popescu',                   -27,   14,   36000, 'paid'],
+  ['Saltgrass Records',                -31,   14,  154900, 'sent'],
+  ['Brightwater Community Trust',      -36,   30,  312500, 'paid'],
+  ['The Greater Eastfield Festival of Music and Literature', -40, 30, 875000, 'sent'],
+  ['Okafor Legal',                     -44,   14,   96000, 'paid'],
+  ['Kestrel Outdoor Supply',           -49,   30,  229575, 'sent'],
+  ['Vantage Cycling Co.',              -55,   30,  418000, 'paid'],
+  ['Tidepool Swim School',             -61,    7,   58050, 'paid'],
+  ['Saltgrass Records',                -68,   14,  112000, 'paid'],
+  ['Juniper Veterinary Clinic',        -74,   14,   89900, 'paid'],
+  ['Fennimore Print Works',            -83,   30,   64025, 'sent'],
+  ['Kestrel Outdoor Supply',           -90,   30,  197000, 'paid'],
+  ['Halden Moss Architects',           -98,   30,  960000, 'paid'],
+];
+
+// Fails about one time in six. Add ?load=fail or ?load=ok to the URL to force either result.
+function fetchInvoices() {
+  const force = new URLSearchParams(location.search).get('load');
+  const fails = force === 'fail' || (force !== 'ok' && Math.random() < 1 / 6);
+  return new Promise((resolve, reject) => setTimeout(() => {
+    if (fails) return reject(new Error('Simulated network failure'));
+    resolve(SAMPLE.map(([client, issued, terms, cents, state], i) => ({
+      id: 1064 - i,
+      number: 'INV-' + (1064 - i),
+      client, cents, state,
+      issued: issued === null ? null : day(issued),
+      due: issued === null ? null : day(issued + terms),
+    })));
+  }, 900 + Math.random() * 600));
+}
+
+/* ---------- Helpers ---------- */
+
+const $ = id => document.getElementById(id);
+const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+const dateFmt = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+const money = cents => usd.format(cents / 100);
+const sum = list => list.reduce((n, inv) => n + inv.cents, 0);
+const plural = (n, word = 'invoice') => `${n} ${word}${n === 1 ? '' : 's'}`;
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const daysFromToday = d => Math.round((d - TODAY) / 864e5);
+const statusOf = inv => inv.state !== 'sent' ? inv.state : inv.due < TODAY ? 'overdue' : 'due';
+
+const LABEL = { overdue: 'Overdue', due: 'Due', draft: 'Draft', paid: 'Paid' };
+const RANK = { overdue: 0, due: 1, draft: 2, paid: 3 };
+
+// key: [heading, value to sort on, first direction, ascending label, descending label]
+const COLS = {
+  client: ['Client',     i => fold(i.client),       1, 'Client: A to Z', 'Client: Z to A'],
+  number: ['Invoice',    i => i.id,                -1, 'Invoice no.: lowest first', 'Invoice no.: highest first'],
+  issued: ['Issued',     i => i.issued,            -1, 'Issued: oldest first', 'Issued: newest first'],
+  due:    ['Due date',   i => i.due,                1, 'Due date: earliest first', 'Due date: latest first'],
+  status: ['Status',     i => RANK[statusOf(i)],    1, 'Status: overdue first', 'Status: paid first'],
+  amount: ['Amount',     i => i.cents,             -1, 'Amount: lowest first', 'Amount: highest first'],
+};
+
+/* ---------- State ---------- */
+
+let invoices = [];
+let phase = 'loading';                 // loading | error | ready
+let sort = { key: 'issued', dir: -1 };
+let filter = 'all';
+let shown = [];
+const picked = new Set();
+let anchor = null;                     // last ticked row, for shift-click ranges
+
+/* ---------- Static pieces ---------- */
+
+$('filter').innerHTML = ['all', 'overdue', 'due', 'draft', 'paid'].map(s =>
+  `<label><input type="radio" name="status" value="${s}"${s === 'all' ? ' checked' : ''}><span>${LABEL[s] || 'All'} <b class="num" data-count="${s}"></b></span></label>`).join('');
+
+$('head').innerHTML =
+  `<th role="columnheader" class="c-pick"><label class="pick"><input type="checkbox" data-all aria-label="Select all shown invoices"></label></th>` +
+  Object.entries(COLS).map(([key, [name]]) =>
+    `<th role="columnheader" class="c-${key}" data-col="${key}"><button type="button" data-sort="${key}">${name}<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9V1M1.8 4.2 5 1l3.2 3.2"/></svg></button></th>`).join('') +
+  `<th role="columnheader" class="c-del"><span class="sr">Delete</span></th>`;
+
+$('sort').innerHTML = Object.entries(COLS).map(([key, c]) => {
+  const opts = [[1, c[3]], [-1, c[4]]];
+  if (c[2] === -1) opts.reverse();
+  return opts.map(([dir, text]) => `<option value="${key}:${dir}">${text}</option>`).join('');
+}).join('');
+
+const allBoxes = [...document.querySelectorAll('[data-all]')];
+
+/* ---------- Rendering ---------- */
+
+const matchesSearch = inv => {
+  const q = fold($('q').value);
+  return !q || fold(inv.client).includes(q) || inv.number.toLowerCase().includes(q);
+};
+
+function compare(a, b) {
+  const get = COLS[sort.key][1], x = get(a), y = get(b);
+  if (x === null || y === null) {
+    if (x !== y) return x === null ? 1 : -1;          // missing dates always go last
+  } else {
+    const d = typeof x === 'string' ? x.localeCompare(y) : x - y;
+    if (d) return d * sort.dir;
+  }
+  return b.id - a.id;
+}
+
+function whenText(inv) {
+  const s = statusOf(inv);
+  if (s === 'overdue') return plural(-daysFromToday(inv.due), 'day') + ' late';
+  if (s === 'due') { const n = daysFromToday(inv.due); return n === 0 ? 'today' : 'in ' + plural(n, 'day'); }
+  return '';
+}
+
+function rowHTML(inv) {
+  const s = statusOf(inv), on = picked.has(inv.id), when = whenText(inv);
+  const name = esc(`${inv.number}, ${inv.client}`);
+  const date = d => d ? dateFmt.format(d) : '<span class="unset">Not set</span>';
+  return `<tr role="row" data-id="${inv.id}"${on ? ' class="picked"' : ''}>
+    <td role="cell" class="c-pick"><label class="pick"><input type="checkbox" data-pick aria-label="Select ${name}"${on ? ' checked' : ''}></label></td>
+    <td role="cell" class="c-client">${esc(inv.client)}</td>
+    <td role="cell" class="c-number num">${inv.number}</td>
+    <td role="cell" class="c-issued num"><span class="lbl">Issued</span>${date(inv.issued)}</td>
+    <td role="cell" class="c-due num"><span class="lbl">Due</span>${date(inv.due)}</td>
+    <td role="cell" class="c-status num"><span class="pill ${s}">${LABEL[s]}</span>${when ? ` <span class="when">${when}</span>` : ''}</td>
+    <td role="cell" class="c-amount num">${money(inv.cents)}</td>
+    <td role="cell" class="c-del"><button type="button" class="icon" data-del aria-label="Delete ${name}" title="Delete invoice"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.8h12M7 4.8V3h4v1.8M4.6 4.8l.7 10.2h7.4l.7-10.2M7.5 7.8v4.4M10.5 7.8v4.4"/></svg></button></td>
+  </tr>`;
+}
+
+function skeletonRow(_, i) {
+  const bar = w => `<span class="sk" style="width:${w}px"></span>`;
+  return `<tr role="row" aria-hidden="true"><td class="c-pick"><span class="pick">${bar(18)}</span></td>
+    <td class="c-client">${bar([150, 110, 170, 130][i % 4])}</td><td class="c-number">${bar(64)}</td>
+    <td class="c-issued">${bar(84)}</td><td class="c-due">${bar(84)}</td>
+    <td class="c-status">${bar(70)}</td><td class="c-amount">${bar(72)}</td><td class="c-del"><span class="pick"></span></td></tr>`;
+}
+
+function renderTotals() {
+  const of = s => invoices.filter(i => statusOf(i) === s);
+  const over = of('overdue'), due = of('due'), paid = of('paid'), draft = of('draft');
+  $('t-out').textContent = money(sum(over) + sum(due));
+  $('b-over').style.flexGrow = sum(over);
+  $('b-due').style.flexGrow = sum(due);
+  $('k-over').textContent = `${money(sum(over))} overdue`;
+  $('k-due').textContent = `${money(sum(due))} not late yet`;
+  $('t-paid').textContent = money(sum(paid));
+  $('n-paid').textContent = plural(paid.length);
+  $('t-draft').textContent = money(sum(draft));
+  $('n-draft').textContent = plural(draft.length);
+}
+
+function showMessage(title, text, button, action) {
+  $('msg').hidden = false;
+  $('list').hidden = true;
+  $('msg-title').textContent = title;
+  $('msg-text').textContent = text;
+  $('msg-btn').textContent = button;
+  $('msg-btn').onclick = action;
+}
+
+function render() {
+  const ready = phase === 'ready', failed = phase === 'error';
+  $('result').classList.toggle('sr', failed);        // the panel already says it on screen
+  $('controls').disabled = !ready;
+  $('controls').hidden = $('totals').hidden = failed;
+  $('panel').setAttribute('aria-busy', phase === 'loading');
+  $('msg').hidden = true;
+  $('list').hidden = false;
+  $('sort').disabled = !ready;
+  allBoxes.forEach(b => b.disabled = !ready);
+
+  if (failed) {
+    $('result').textContent = '';
+    showMessage('Your invoices didn’t load', 'The connection to Ledgerly dropped. Check that you’re online, then try again.', 'Try again', load);
+    return;
+  }
+  if (!ready) {
+    $('result').textContent = 'Loading invoices…';
+    ['t-out', 't-paid', 't-draft'].forEach(id => $(id).innerHTML = '<span class="sk" style="width:min(130px,80%);height:.72em"></span>');
+    ['k-over', 'k-due', 'n-paid', 'n-draft'].forEach(id => $(id).innerHTML = '<span class="sk" style="width:80px"></span>');
+    $('rows').innerHTML = Array.from({ length: 8 }, skeletonRow).join('');
+    return;
+  }
+
+  renderTotals();
+  const found = invoices.filter(matchesSearch);
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const s = el.dataset.count;
+    el.textContent = s === 'all' ? found.length : found.filter(i => statusOf(i) === s).length;
+  });
+  shown = found.filter(i => filter === 'all' || statusOf(i) === filter).sort(compare);
+
+  $('rows').innerHTML = shown.map(rowHTML).join('');
+  document.querySelectorAll('[data-col]').forEach(th => {
+    if (th.dataset.col === sort.key) th.setAttribute('aria-sort', sort.dir === 1 ? 'ascending' : 'descending');
+    else th.removeAttribute('aria-sort');
+  });
+  $('sort').value = `${sort.key}:${sort.dir}`;
+
+  const narrowed = shown.length !== invoices.length;
+  $('result').textContent = !shown.length ? (invoices.length ? 'No matching invoices' : '')
+    : `${narrowed ? `${shown.length} of ` : ''}${plural(invoices.length)}, ${money(sum(shown))} total`;
+
+  if (!invoices.length) {
+    showMessage('No invoices left', 'You’ve deleted every sample invoice. Reload them to start over.', 'Reload samples', load);
+  } else if (!shown.length) {
+    const q = $('q').value.trim();
+    const kind = filter === 'all' ? 'invoices' : `${LABEL[filter].toLowerCase()} invoices`;
+    showMessage('No matching invoices', q ? `There are no ${kind} matching “${q}”.` : `You have no ${kind} right now.`, q && filter !== 'all' ? 'Clear search and filter' : q ? 'Clear search' : 'Show all invoices', () => {
+      $('q').value = '';
+      filter = 'all';
+      document.querySelector('[name=status][value=all]').checked = true;
+      render();
+      $('q').focus();
+    });
+  }
+  renderSelection();
+}
+
+// Updates selection in place, so ticking a box never rebuilds rows or loses focus.
+function renderSelection() {
+  document.querySelectorAll('#rows tr[data-id]').forEach(tr => {
+    const on = picked.has(+tr.dataset.id);
+    tr.classList.toggle('picked', on);
+    tr.querySelector('[data-pick]').checked = on;
+  });
+  const chosen = invoices.filter(i => picked.has(i.id));
+  const visible = shown.filter(i => picked.has(i.id)).length;
+  allBoxes.forEach(b => {
+    b.checked = shown.length > 0 && visible === shown.length;
+    b.indeterminate = visible > 0 && visible < shown.length;
+  });
+  $('pickbar').hidden = !chosen.length;
+  if (chosen.length) {
+    const away = chosen.length - visible;
+    $('pick-text').innerHTML = `<strong>${chosen.length} selected</strong>, ${money(sum(chosen))}${away ? ` <small>(${away} not in this view)</small>` : ''}`;
+    $('mark').disabled = !chosen.some(i => i.state === 'sent');
+    $('mark').title = $('mark').disabled ? 'Only due and overdue invoices can be marked as paid' : '';
+  }
+}
+
+/* ---------- Undo notice ---------- */
+
+let notice = null;                     // { undo, kind, items }
+let noticeTimer;
+
+function closeNotice() {
+  clearTimeout(noticeTimer);
+  notice = null;
+  $('notice').innerHTML = '';
+}
+function startNoticeTimer() {
+  clearTimeout(noticeTimer);
+  if (notice) noticeTimer = setTimeout(closeNotice, 8000);
+}
+function showNotice(text, next, focusUndo) {
+  notice = next;
+  $('notice').innerHTML = `<div class="bar"><p>${esc(text)}</p><div class="acts"><button type="button" data-undo>Undo</button><button type="button" class="quiet" data-close>Dismiss</button></div></div>`;
+  startNoticeTimer();
+  if (focusUndo) $('notice').querySelector('[data-undo]').focus();
+}
+$('notice').addEventListener('click', e => {
+  const undo = notice && notice.undo;
+  if (e.target.closest('[data-undo]')) { closeNotice(); undo(); }
+  else if (e.target.closest('[data-close]')) { closeNotice(); $('title').focus({ preventScroll: true }); }
+});
+// Hold the notice open while someone is on it.
+for (const ev of ['mouseenter', 'focusin']) $('notice').addEventListener(ev, () => clearTimeout(noticeTimer));
+for (const ev of ['mouseleave', 'focusout']) $('notice').addEventListener(ev, startNoticeTimer);
+
+/* ---------- Actions ---------- */
+
+function focusRow(id) {
+  const el = document.querySelector(`#rows tr[data-id="${id}"] [data-del]`);
+  (el || $('title')).focus({ preventScroll: !el });
+}
+
+function deleteInvoice(id, viaKeyboard) {
+  const inv = invoices.find(i => i.id === id);
+  if (!inv) return;
+  const at = shown.indexOf(inv);
+  // Quick successive deletes share one notice, so Undo brings all of them back.
+  const items = [...(notice && notice.kind === 'delete' ? notice.items : []), { inv, wasPicked: picked.has(id) }];
+  invoices = invoices.filter(i => i !== inv);
+  picked.delete(id);
+  render();
+  const text = items.length === 1 ? `Deleted ${inv.number}, ${inv.client}` : `Deleted ${items.length} invoices`;
+  showNotice(text, { kind: 'delete', items, undo() {
+    items.forEach(x => { invoices.push(x.inv); if (x.wasPicked) picked.add(x.inv.id); });
+    render();
+    focusRow(id);
+  } }, viaKeyboard);
+  if (!viaKeyboard) {
+    const next = shown[Math.min(at, shown.length - 1)];
+    const el = next && document.querySelector(`#rows tr[data-id="${next.id}"] [data-del]`);
+    (el || $('title')).focus({ preventScroll: true });
+  }
+}
+
+$('rows').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-id]');
+  if (!tr) return;
+  const id = +tr.dataset.id;
+  if (e.target.closest('[data-del]')) {
+    // Rows move up after a delete, so ignore the second half of a double-click.
+    if (e.detail < 2) deleteInvoice(id, e.detail === 0);
+  } else if (e.target.matches('[data-pick]')) {
+    const on = e.target.checked;
+    const from = shown.findIndex(i => i.id === anchor), to = shown.findIndex(i => i.id === id);
+    const range = e.shiftKey && from >= 0 ? shown.slice(Math.min(from, to), Math.max(from, to) + 1) : [shown[to]];
+    range.forEach(i => on ? picked.add(i.id) : picked.delete(i.id));
+    anchor = id;
+    renderSelection();
+  }
+});
+
+allBoxes.forEach(box => box.addEventListener('change', () => {
+  shown.forEach(i => box.checked ? picked.add(i.id) : picked.delete(i.id));
+  renderSelection();
+}));
+
+function focusSelectAll() {
+  (allBoxes.find(b => b.offsetParent) || $('title')).focus({ preventScroll: true });
+}
+
+$('clear').addEventListener('click', () => { picked.clear(); renderSelection(); focusSelectAll(); });
+
+$('mark').addEventListener('click', e => {
+  const before = [...picked];
+  const changed = invoices.filter(i => picked.has(i.id) && i.state === 'sent');
+  changed.forEach(i => i.state = 'paid');
+  picked.clear();
+  render();
+  focusSelectAll();
+  const skipped = before.length - changed.length;
+  showNotice(`Marked ${plural(changed.length)} as paid${skipped ? `. ${skipped} already paid or draft, left as is` : ''}`, { kind: 'mark', undo() {
+    changed.forEach(i => i.state = 'sent');
+    before.forEach(id => { if (invoices.some(i => i.id === id)) picked.add(id); });
+    render();
+    focusSelectAll();
+  } }, e.detail === 0);
+});
+
+$('export').addEventListener('click', () => {
+  const iso = d => d ? [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-') : '';
+  // A leading apostrophe stops spreadsheets from running text as a formula.
+  const cell = v => `"${String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+  const lines = [['Client', 'Invoice', 'Issue date', 'Due date', 'Status', 'Amount (USD)']];
+  invoices.filter(i => picked.has(i.id)).sort(compare).forEach(i =>
+    lines.push([i.client, i.number, iso(i.issued), iso(i.due), LABEL[statusOf(i)], (i.cents / 100).toFixed(2)]));
+  const url = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'ledgerly-invoices.csv' });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+$('q').addEventListener('input', render);
+$('filter').addEventListener('change', e => { filter = e.target.value; render(); });
+$('head').addEventListener('click', e => {
+  const btn = e.target.closest('[data-sort]');
+  if (!btn || phase !== 'ready') return;
+  const key = btn.dataset.sort;
+  sort = { key, dir: sort.key === key ? -sort.dir : COLS[key][2] };
+  render();
+});
+$('sort').addEventListener('change', e => {
+  const [key, dir] = e.target.value.split(':');
+  sort = { key, dir: +dir };
+  render();
+});
+
+// Leave room below the list so the floating bars never cover the last row.
+new ResizeObserver(() => document.documentElement.style.setProperty('--dock', $('dock').offsetHeight + 'px')).observe($('dock'));
+
+async function load(e) {
+  phase = 'loading';
+  picked.clear();
+  closeNotice();
+  render();
+  if (e) $('title').focus({ preventScroll: true });   // the button that was pressed is gone
+  try {
+    invoices = await fetchInvoices();
+    phase = 'ready';
+  } catch (err) {
+    phase = 'error';
+  }
+  render();
+  if (phase === 'error') $('result').textContent = 'Loading failed.';
+}
+
+load();
+})();
+</script>
+</body>
+</html>

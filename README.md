@@ -26,31 +26,84 @@ To audit a site with several of them, ask for a full audit; `ui-ux-craft` picks 
 
 ## See it in action
 
-Same model, same prompt, one run each, output unedited. The only difference is the skills.
+Four briefs. For each, two fresh sessions got the same model and the same prompt, one run each. The second was also told to use the skills. Nothing was edited, re-run or left out.
 
-![The same landing page made without the skills, left, and with them, right](examples/comparison/desktop.png)
+| | Lint warnings | Text sizes on desktop | Sizes too close to tell apart | Offer score | Time to make |
+|---|---|---|---|---|---|
+| **Landing page** | 2 → 0 | 11 → 7 | 4 → 0 pairs | 2 → 2 | 2 min 10 s → 5 min 54 s |
+| **Data table** | 2 → 0 | 5 → 5 | 1 → 0 pairs | n/a | 5 min 22 s → 7 min 43 s |
+| **Checkout** | 4 → 0 | 12 → 6 | 5 → 0 pairs | n/a | 2 min 23 s → 5 min 20 s |
+| **Paywall** | 1 → 0 | 6 → 4 | 4 → 0 pairs | 6 → 6 | 1 min 54 s → 7 min 42 s |
 
-| Measured by the scripts in this repo | Without | With |
-|---|---|---|
-| Lint warnings | 2 | 0 |
-| Text sizes on the desktop page | 11 | 7 |
-| Text sizes too close to tell apart (desktop) | 4 pairs | 0 |
-| Rendered-page warnings | 4 | 2 |
-| Rendered-page errors | 0 | 0 |
-| Offer score | 4/10 | 4/10 |
-| Time to make | 2 min 10 s | 5 min 54 s |
+*Without → with, measured by the scripts in this repo.*
 
-The page without the skills is already decent, because the model is. With them, the main sign-up buttons get a colour of their own, the tide curve becomes the layout instead of a chart in a box, prices lead the pricing section, and the text settles into fewer sizes. That session also tested its page in Chrome before finishing.
+The model already makes decent pages alone. The skills mostly buy consistency: fewer sizes, clearer priorities, more states tested. They take two to four times as long in most cases, and they did not raise the offer score, because they will not invent reviews or terms. Those sessions were told to run these same checks, so a clean result shows the checks were followed, not that the design is better. Judge that from the pictures. Four examples are not a benchmark.
 
-The offer score stayed at 4/10 on purpose: the skill will not invent reviews, refund terms or a cancellation policy, so it listed them as facts the owner needs to supply. This is one example, not a benchmark.
+### Landing page
 
-[Full pages, phone view, prompts and how to reproduce](examples/comparison/README.md)
+Tidewater, a booking app for boat hire. Skills: `ui-ux-craft`, `conversion-psychology`, `art-direction`.
 
-<details><summary>Full desktop pages</summary>
+The tide curve becomes the layout instead of a chart in a box, sign-up buttons get a colour of their own, and prices lead the pricing section.
 
-![Full desktop pages side by side](examples/comparison/desktop-full.png)
+**Desktop**
 
-</details>
+![Landing page without the skills, left, and with them, right](examples/comparison/landing/desktop.png)
+
+**Phone**
+
+![Landing page without the skills, left, and with them, right](examples/comparison/landing/phone.png)
+
+[Full pages](examples/comparison/README.md#landing-page)
+
+### Data table
+
+Ledgerly, invoices for freelancers. Skills: `ui-ux-craft`, `design-of-everyday-things`.
+
+Overdue invoices come first and say how late they are, with an icon as well as a colour. A very long client name is in the sample data, so wrapping is proven. The page without the skills has the clearer split bar for overdue and not yet late.
+
+**Desktop**
+
+![Data table without the skills, left, and with them, right](examples/comparison/invoices/desktop.png)
+
+**Phone**
+
+![Data table without the skills, left, and with them, right](examples/comparison/invoices/phone.png)
+
+[Full pages](examples/comparison/README.md#data-table)
+
+### Checkout
+
+Crumb, a bakery that delivers. Skills: `ui-ux-craft`, `microinteractions`, `dont-make-me-think`.
+
+On a phone the total stays in view in a slim bar and the form starts sooner. The page without the skills is warmer and shows the basket better. The gaps between fields are uneven in the version with the skills; the rule behind that has since been corrected.
+
+**Desktop**
+
+![Checkout without the skills, left, and with them, right](examples/comparison/checkout/desktop.png)
+
+**Phone**
+
+![Checkout without the skills, left, and with them, right](examples/comparison/checkout/phone.png)
+
+[Full pages](examples/comparison/README.md#checkout)
+
+### Paywall
+
+Driftwell, sleep sounds. Skills: `conversion-psychology`, `ui-ux-craft`, `refactoring-ui`.
+
+Free and Plus are drawn as two nights, so the difference reads without the table. The saving is in money, and there is a plain way to keep the free version.
+
+**Desktop**
+
+![Paywall without the skills, left, and with them, right](examples/comparison/paywall/desktop.png)
+
+**Phone**
+
+![Paywall without the skills, left, and with them, right](examples/comparison/paywall/phone.png)
+
+[Full pages](examples/comparison/README.md#paywall)
+
+[Prompts, HTML files and how to reproduce](examples/comparison/README.md)
 
 ## Install
 

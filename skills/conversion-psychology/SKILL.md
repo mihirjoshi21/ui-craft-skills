@@ -11,7 +11,7 @@ Help people make a decision they will still be happy with next month. For layout
 
 1. **Find the decision.** What is offered, to whom, at which moment, and what have they already experienced?
 2. **Find the real blocker** before choosing a tactic: unclear value, wrong moment, price, trust, effort or missing feature. Look at funnel data, reviews and support messages if available. If there is no evidence, say it is a guess.
-3. **Score the screen.** `python3 scripts/offer_audit.py <files>` (path relative to this skill; include localised strings).
+3. **Score the screen.** `python3 scripts/offer_audit.py <files>` (path relative to this skill; include localised strings). If JavaScript writes the page's text, score the rendered text: `render_audit.mjs <url> --text page.txt` in `ui-ux-craft`.
 4. **Fix trust problems first**, then climb the ladder in `references/paywall.md`.
 5. **Use two or three principles** from `references/principles.md` that match the blocker. More looks like pressure.
 6. **Write the copy** with facts supplied by the user. Leave `[real rating]` style gaps; never invent one.
